@@ -55,6 +55,18 @@ Bibliotecas de ML: scikit-learn, PyTorch (CPU), Optuna, pandas, matplotlib/seabo
 
 No Windows, o Docker roda dentro do WSL2. Limite a VM em `%UserProfile%\.wslconfig` (`memory=10GB`) para o sistema não travar.
 
+**Medido — Fase A em repouso** (spec 010, T10; `docker stats --no-stream`, 2026-12-02, notebook de desenvolvimento com 14 GB, Docker 29.9):
+
+| Serviço | RAM em repouso | `mem_limit` |
+|---|---|---|
+| postgres | 41–51 MiB | 512m |
+| mosquitto | 3 MiB | 64m |
+| mlflow (1 worker, executor de jobs desligado) | 367–370 MiB | 512m |
+| db-migrate | — (encerra) | 64m |
+| **Soma** | **413–424 MiB** | < 1 GB (CA-A10) |
+
+O MLflow 3.18 sobe, por padrão, um executor de jobs com ~8 processos (~1,9 GB). Ele foi desligado (`MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false`, plan 010, seção 3). O pico com a Fase B será medido na T16 (CA-B2).
+
 ## 4. DAGs do Airflow
 
 | DAG | Gatilho | O que faz |
@@ -99,7 +111,10 @@ Splits do UTKFace (estratificados por faixa etária): **70% treino / 10% valida�
 ├── app/                   # dashboard Streamlit
 ├── mlruns/                # artefatos do MLflow (volume)
 ├── reports/               # relatório SBC (PDF)
+├── infra/                 # configuração e Dockerfiles de serviços de terceiros (mosquitto/, mlflow/)
+├── scripts/               # db/migrate.sh (executor de migrações), smoke/ (testes de fumaça do compose)
 ├── docker-compose.yml
+├── .env.example           # variáveis opcionais do compose, com os padrões
 └── README.md
 ```
 
@@ -134,13 +149,13 @@ Registrados em `docs/adr/` (índice em `docs/adr/README.md`).
 7. `0007` — Obtenção dos datasets e o "um comando só". *aceita*
 8. `0008` — Teste externo e LOPO no FG-NET são protocolos separados. *aceita*
 9. `0009` — Filtro por champion e falhas por evento no batch_inference. *aceita*
-10. `0010` — Migrações do banco com executor próprio em shell. *proposta*
+10. `0010` — Migrações do banco com executor próprio em shell. *aceita*
 
 ## 9. Pendências
 
 - [ ] Confirmar o enquadramento do MLP multitarefa (seção 5).
 - [x] Aceitar os ADRs 0007, 0008 e 0009 (aceitos em 2026-11-26).
-- [ ] Aceitar o ADR 0010 (migrações do banco), proposto na spec 010.
-- [ ] Medir a RAM real do compose: a máquina de desenvolvimento tem 14 GB, não os 16 GB da referência.
+- [x] Aceitar o ADR 0010 (migrações do banco), proposto na spec 010 (aceito em 2026-12-02).
+- [ ] Medir a RAM real do compose: a máquina de desenvolvimento tem 14 GB, não os 16 GB da referência. Fase A medida (~420 MiB, seção 3); falta o pico da Fase B (spec 010, T16).
 - [ ] Escolher e registrar a cópia pública do FG-NET em `data/README.md`.
 - [ ] Medir o tempo real de extração de embeddings em um lote de 500 imagens antes de rodar tudo.
