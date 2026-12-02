@@ -4,9 +4,8 @@
 --   raw  -> o que chega do MQTT, como chegou (após validação)
 --   ml   -> dataset de bootstrap, embeddings, predições e métricas
 -- Regra de privacidade (constituição, Art. 2): nenhuma tabela guarda imagem.
+-- Aplicado pelo db-migrate numa transação (ADR 0010): este arquivo não tem BEGIN/COMMIT.
 -- =====================================================================
-
-BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS raw;
 CREATE SCHEMA IF NOT EXISTS ml;
@@ -217,5 +216,3 @@ FROM ml.prediction p
 JOIN raw.embedding_event e ON e.event_id = p.event_id
 JOIN ml.prediction_head h  ON h.prediction_id = p.prediction_id
 WHERE e.label_age IS NOT NULL;
-
-COMMIT;

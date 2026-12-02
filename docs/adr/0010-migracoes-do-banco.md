@@ -1,12 +1,12 @@
 # 0010 — Migrações do banco com executor próprio em shell
 
-Status: **proposta** · Data: 2026-11-26 · Relacionado: constituição Art. 3.3, specs/010, contracts/db/
+Status: **aceita** (2026-12-02) · Data: 2026-11-26 · Relacionado: constituição Art. 3.3, specs/010, contracts/db/
 
 ## Contexto
 
 O Art. 3.3 pede migração numerada a cada mudança no banco. Os scripts de `docker-entrypoint-initdb.d` do Postgres só rodam quando o volume está vazio. Do jeito que está, uma migração nova exige `docker compose down -v`, que apaga tudo: eventos, predições e embeddings extraídos, que levam horas para refazer.
 
-## Decisão proposta
+## Decisão
 
 Um serviço `db-migrate` de execução única, que usa a própria imagem do Postgres e um script `scripts/db/migrate.sh` de umas 50 linhas. O script:
 

@@ -17,4 +17,4 @@ Toda decisão com alternativa razoável vira um ADR (constituição, Art. 9.3). 
 | [0007](0007-obtencao-dos-datasets.md) | Obtenção dos datasets e o "um comando só" | aceita |
 | [0008](0008-papel-do-fgnet.md) | Teste externo e LOPO no FG-NET são protocolos separados | aceita |
 | [0009](0009-falhas-por-evento-batch-inference.md) | Filtro por champion e falhas por evento no batch_inference | aceita |
-| [0010](0010-migracoes-do-banco.md) | Migrações do banco com executor próprio em shell | **proposta** |
+| [0010](0010-migracoes-do-banco.md) | Migrações do banco com executor próprio em shell | aceita |
