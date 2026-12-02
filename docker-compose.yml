@@ -1,0 +1,134 @@
+# Limiar — compose (spec 010). Sobe com um comando: `docker compose up -d`.
+#
+# Regras (spec 010, seção 4): toda variável tem padrão aqui (o .env é opcional, ver .env.example),
+# toda imagem tem tag de patch, todo serviço tem mem_limit (soma <= 8 GB), portas só em 127.0.0.1,
+# ordem de subida por healthcheck / service_completed_successfully, nunca sleep.
+#
+# Fase A (esqueleto): postgres, db-migrate, mosquitto, mlflow.
+# Fase B: cada serviço entra com a sua spec (005–009). Quem usa o banco "limiar" declara:
+#   depends_on:
+#     db-migrate: { condition: service_completed_successfully }
+
+name: limiar
+
+services:
+  # Uma instância para os bancos limiar, airflow e mlflow (ADR 0003).
+  postgres:
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: limiar
+      POSTGRES_USER: ${LIMIAR_PG_USER:-limiar}
+      POSTGRES_PASSWORD: ${LIMIAR_PG_PASSWORD:-limiar-dev}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Só cria os bancos airflow e mlflow. O schema da aplicação vem do db-migrate (ADR 0010).
+      - ./contracts/db/00_databases.sql:/docker-entrypoint-initdb.d/00_databases.sql:ro
+    ports:
+      - "127.0.0.1:${LIMIAR_PG_PORT:-5432}:5432"
+    healthcheck:
+      # Por TCP de propósito: durante o initdb o servidor temporário só escuta no socket Unix,
+      # então o check só passa com o servidor definitivo no ar e os bancos já criados.
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d limiar"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
+    mem_limit: 512m
+    networks: [limiar]
+
+  # Execução única a cada `up`: aplica as migrações novas de contracts/db (ADR 0010).
+  db-migrate:
+    image: postgres:16.16-alpine
+    restart: "no"
+    entrypoint: ["sh", "/migrate.sh"]
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: limiar
+      PGUSER: ${LIMIAR_PG_USER:-limiar}
+      PGPASSWORD: ${LIMIAR_PG_PASSWORD:-limiar-dev}
+      PGCLIENTENCODING: UTF8
+      MIGRATIONS_DIR: /migrations
+    volumes:
+      - ${LIMIAR_MIGRATIONS_DIR:-./contracts/db}:/migrations:ro
+      - ./scripts/db/migrate.sh:/migrate.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 64m
+    networks: [limiar]
+
+  mosquitto:
+    image: eclipse-mosquitto:2.1.4-alpine
+    restart: unless-stopped
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    ports:
+      - "127.0.0.1:${LIMIAR_MQTT_PORT:-1883}:1883"
+    healthcheck:
+      # $$ vira $ no compose: o tópico é $SYS/broker/uptime (retained, chega na hora).
+      test: ["CMD", "mosquitto_sub", "-h", "localhost", "-t", "$$SYS/broker/uptime", "-C", "1", "-W", "3"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+      start_interval: 1s
+    mem_limit: 64m
+    networks: [limiar]
+
+  # Tracking + Model Registry + artefatos servidos pelo próprio servidor (spec 010, R14).
+  # Os clientes só precisam de MLFLOW_TRACKING_URI=http://mlflow:5000 (ou http://localhost:5000 no host).
+  mlflow:
+    build: ./infra/mlflow
+    # Troque a tag ao mudar o Dockerfile ou o requirements.txt, para o compose reconstruir a imagem.
+    image: limiar/mlflow:3.18.0
+    restart: unless-stopped
+    # Grava ./mlruns com o dono do host (spec 010, R10).
+    user: "${LIMIAR_UID:-1000}:${LIMIAR_GID:-1000}"
+    environment:
+      # O MLflow 3.x sobe, por padrão, um executor de jobs (huey) com ~8 processos Python (~1,9 GB).
+      # Esses jobs só servem a recursos de GenAI (juízes, rollups de traces), que o projeto não usa.
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --workers=1
+      - --backend-store-uri=postgresql+psycopg2://${LIMIAR_PG_USER:-limiar}:${LIMIAR_PG_PASSWORD:-limiar-dev}@postgres:5432/mlflow
+      - --serve-artifacts
+      - --artifacts-destination=/mlruns
+      # O MLflow 3.x valida o cabeçalho Host e, por padrão, só aceita localhost e IPs privados.
+      # Sem esta lista, os outros containers (Host: mlflow:5000) levam 403.
+      - --allowed-hosts=mlflow,mlflow:*,localhost,localhost:*,127.0.0.1,127.0.0.1:*
+    volumes:
+      - ${LIMIAR_MLRUNS_DIR:-./mlruns}:/mlruns
+    ports:
+      - "127.0.0.1:${LIMIAR_MLFLOW_PORT:-5000}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:5000/health',timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+      start_interval: 2s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # O MLflow não usa o banco "limiar", mas sem um dependente com service_completed_successfully
+      # o `docker compose up --wait` trata o db-migrate encerrado (exit 0) como falha (plan 010, seção 2).
+      db-migrate:
+        condition: service_completed_successfully
+    mem_limit: 512m
+    networks: [limiar]
+
+networks:
+  limiar:
+    driver: bridge
+
+volumes:
+  pgdata:
+  mosquitto-data:
