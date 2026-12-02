@@ -1,0 +1,457 @@
+openapi: 3.1.0
+info:
+  title: Limiar — API de inferência
+  version: 1.0.0
+  description: |
+    Estimativa de idade e detecção de menoridade a partir de embeddings faciais.
+
+    - A API **não recebe imagens**. Ela recebe embeddings já extraídos no edge (constituição, Art. 2).
+    - O modelo servido é sempre o que tem o alias `champion` no Model Registry do MLflow.
+    - Um embedding de backbone diferente do champion, ou extraído com pesos de hash diferente
+      (`weights_sha256`), é rejeitado com `409` (constituição, Art. 7.3).
+    - Todo erro sai como `application/problem+json` (RFC 9457), inclusive os 422 de validação,
+      que o FastAPI por padrão devolveria em outro formato.
+    - Cada cabeça de menoridade responde "a pessoa tem menos de `threshold_age` anos?".
+      O `operating_threshold` de cada cabeça foi escolhido no conjunto de validação
+      para recall de 0,99 (taxa de falso adulto de 1%).
+servers:
+  - url: http://localhost:8000
+    description: Docker Compose local
+
+tags:
+  - name: sistema
+  - name: inferência
+  - name: consulta
+
+paths:
+  /v1/health:
+    get:
+      tags: [sistema]
+      operationId: getHealth
+      summary: Saúde da API, do banco e do modelo carregado
+      responses:
+        "200":
+          description: API respondendo (mesmo que degradada)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /v1/model:
+    get:
+      tags: [sistema]
+      operationId: getModel
+      summary: Modelo champion carregado e suas métricas de validação
+      responses:
+        "200":
+          description: Modelo carregado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModelInfo" }
+        "503":
+          $ref: "#/components/responses/NoModel"
+
+  /v1/predict:
+    post:
+      tags: [inferência]
+      operationId: predict
+      summary: Predição para um embedding
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PredictRequest" }
+      responses:
+        "200":
+          description: Predição
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PredictResponse" }
+        "409":
+          $ref: "#/components/responses/BackboneMismatch"
+        "422":
+          $ref: "#/components/responses/InvalidInput"
+        "503":
+          $ref: "#/components/responses/NoModel"
+
+  /v1/predict/batch:
+    post:
+      tags: [inferência]
+      operationId: predictBatch
+      summary: Predição em lote (usado pela DAG batch_inference)
+      description: |
+        Todos os itens precisam do mesmo backbone e dos mesmos pesos do champion.
+        Se algum item for inválido, o lote inteiro é rejeitado com 422 e o corpo lista os itens
+        culpados em `invalid_items`. A DAG grava esses eventos em ml.prediction_failure,
+        registra a falha em ml.inference_batch e reenvia o resto no próximo lote (ADR 0009).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PredictBatchRequest" }
+      responses:
+        "200":
+          description: Predições, na mesma ordem dos itens enviados
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PredictBatchResponse" }
+        "409":
+          $ref: "#/components/responses/BackboneMismatch"
+        "422":
+          $ref: "#/components/responses/InvalidInput"
+        "503":
+          $ref: "#/components/responses/NoModel"
+
+  /v1/predictions:
+    get:
+      tags: [consulta]
+      operationId: listPredictions
+      summary: Predições já gravadas pelo pipeline
+      parameters:
+        - name: device_id
+          in: query
+          schema: { $ref: "#/components/schemas/DeviceId" }
+        - name: since
+          in: query
+          schema: { type: string, format: date-time }
+        - name: until
+          in: query
+          schema: { type: string, format: date-time }
+        - name: threshold_age
+          in: query
+          description: Se informado junto com only_minor, filtra por essa cabeça
+          schema: { $ref: "#/components/schemas/ThresholdAge" }
+        - name: only_minor
+          in: query
+          schema: { type: boolean, default: false }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1000, default: 100 }
+      responses:
+        "200":
+          description: Lista ordenada da mais recente para a mais antiga
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/PredictionRecord" }
+        "422":
+          $ref: "#/components/responses/InvalidInput"
+
+  /v1/metrics/live:
+    get:
+      tags: [consulta]
+      operationId: getLiveMetrics
+      summary: Métricas de operação e de qualidade numa janela de tempo
+      description: |
+        As métricas de qualidade (recall, falso adulto, F2, MAE) usam só eventos com
+        evaluation_label, que existem apenas porque o edge é simulado.
+        Elas consideram só predições do champion atual (nome e versão), para não misturar
+        modelos quando o champion muda dentro da janela.
+      parameters:
+        - name: window_minutes
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 1440, default: 60 }
+      responses:
+        "200":
+          description: Métricas da janela
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LiveMetrics" }
+        "422":
+          $ref: "#/components/responses/InvalidInput"
+
+  /v1/devices:
+    get:
+      tags: [consulta]
+      operationId: listDevices
+      summary: Totens conhecidos e último estado
+      responses:
+        "200":
+          description: Lista de totens
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Device" }
+
+components:
+  responses:
+    NoModel:
+      description: Nenhum modelo com alias champion disponível
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    BackboneMismatch:
+      description: O backbone ou o hash dos pesos do embedding não é o do modelo champion
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    InvalidInput:
+      description: Entrada inválida (tamanho do embedding, vetor não normalizado, parâmetro fora do intervalo)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    DeviceId:
+      type: string
+      pattern: "^totem-[a-z0-9-]{1,40}$"
+
+    Backbone:
+      type: string
+      enum: [farl-vit-b16, clip-vit-b16]
+
+    ThresholdAge:
+      type: integer
+      enum: [12, 13, 15, 16, 18, 21]
+
+    WeightsSha256:
+      type: string
+      pattern: "^[a-f0-9]{64}$"
+      description: SHA-256 dos pesos do backbone que gerou o embedding (mesmo campo do contrato MQTT)
+
+    Embedding:
+      type: array
+      description: Vetor L2-normalizado com embedding_dim elementos
+      minItems: 1
+      maxItems: 4096
+      items: { type: number }
+
+    Problem:
+      type: object
+      description: Erro no formato RFC 9457
+      required: [title, status]
+      properties:
+        type: { type: string, format: uri-reference, default: about:blank }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        invalid_items:
+          type: array
+          description: |
+            Extensão RFC 9457. Só em 422 de /v1/predict/batch: os itens que invalidaram o lote.
+          items:
+            type: object
+            required: [index, reason]
+            properties:
+              index: { type: integer, minimum: 0, description: "Posição do item em items[]" }
+              event_id: { type: string, format: uuid }
+              reason:
+                type: string
+                enum: [embedding_len, not_normalized, schema]
+              detail: { type: string }
+
+    Health:
+      type: object
+      required: [status, db, model_loaded]
+      properties:
+        status: { type: string, enum: [ok, degraded] }
+        db: { type: string, enum: [ok, error] }
+        model_loaded: { type: boolean }
+        model:
+          oneOf:
+            - $ref: "#/components/schemas/ModelRef"
+            - type: "null"
+
+    ModelRef:
+      type: object
+      required: [name, version, run_id, backbone, weights_sha256]
+      properties:
+        name: { type: string, examples: [limiar-multitask] }
+        version: { type: string, examples: ["3"] }
+        run_id: { type: string }
+        backbone: { $ref: "#/components/schemas/Backbone" }
+        weights_sha256: { $ref: "#/components/schemas/WeightsSha256" }
+
+    HeadConfig:
+      type: object
+      required: [threshold_age, operating_threshold]
+      properties:
+        threshold_age: { $ref: "#/components/schemas/ThresholdAge" }
+        operating_threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Limiar de probabilidade escolhido na validação para recall 0,99
+
+    ModelInfo:
+      allOf:
+        - $ref: "#/components/schemas/ModelRef"
+        - type: object
+          required: [embedding_dim, heads, loaded_at, validation_metrics]
+          properties:
+            embedding_dim: { type: integer }
+            heads:
+              type: array
+              items: { $ref: "#/components/schemas/HeadConfig" }
+            loaded_at: { type: string, format: date-time }
+            validation_metrics:
+              type: object
+              required: [mae]
+              properties:
+                mae: { type: number }
+                f2_at_recall_99:
+                  type: object
+                  description: F2 na validação por cabeça (chave = threshold_age)
+                  additionalProperties: { type: number }
+
+    PredictRequest:
+      type: object
+      additionalProperties: false
+      required: [backbone, weights_sha256, embedding_dim, embedding]
+      properties:
+        backbone: { $ref: "#/components/schemas/Backbone" }
+        weights_sha256: { $ref: "#/components/schemas/WeightsSha256" }
+        embedding_dim: { type: integer, minimum: 1, maximum: 4096 }
+        embedding: { $ref: "#/components/schemas/Embedding" }
+
+    HeadResult:
+      type: object
+      required: [threshold_age, probability, operating_threshold, is_minor]
+      properties:
+        threshold_age: { $ref: "#/components/schemas/ThresholdAge" }
+        probability:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: P(idade < threshold_age)
+        operating_threshold: { type: number, minimum: 0, maximum: 1 }
+        is_minor:
+          type: boolean
+          description: probability >= operating_threshold
+
+    PredictResult:
+      type: object
+      required: [predicted_age, heads]
+      properties:
+        predicted_age: { type: number }
+        heads:
+          type: array
+          items: { $ref: "#/components/schemas/HeadResult" }
+
+    PredictResponse:
+      allOf:
+        - $ref: "#/components/schemas/PredictResult"
+        - type: object
+          required: [model, latency_ms]
+          properties:
+            model: { $ref: "#/components/schemas/ModelRef" }
+            latency_ms: { type: number, minimum: 0 }
+
+    PredictBatchRequest:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 256
+          items: { $ref: "#/components/schemas/PredictBatchItem" }
+
+    PredictBatchItem:
+      type: object
+      additionalProperties: false
+      required: [event_id, backbone, weights_sha256, embedding_dim, embedding]
+      properties:
+        event_id: { type: string, format: uuid }
+        backbone: { $ref: "#/components/schemas/Backbone" }
+        weights_sha256: { $ref: "#/components/schemas/WeightsSha256" }
+        embedding_dim: { type: integer, minimum: 1, maximum: 4096 }
+        embedding: { $ref: "#/components/schemas/Embedding" }
+
+    PredictBatchResponse:
+      type: object
+      required: [model, results, latency_ms]
+      properties:
+        model: { $ref: "#/components/schemas/ModelRef" }
+        latency_ms: { type: number, minimum: 0 }
+        results:
+          type: array
+          items:
+            allOf:
+              - $ref: "#/components/schemas/PredictResult"
+              - type: object
+                required: [event_id]
+                properties:
+                  event_id: { type: string, format: uuid }
+
+    PredictionRecord:
+      type: object
+      required: [prediction_id, event_id, device_id, received_at, predicted_at, model, predicted_age, heads]
+      properties:
+        prediction_id: { type: integer }
+        event_id: { type: string, format: uuid }
+        device_id: { $ref: "#/components/schemas/DeviceId" }
+        received_at: { type: string, format: date-time }
+        predicted_at: { type: string, format: date-time }
+        latency_ms: { type: number }
+        model:
+          type: object
+          required: [name, version]
+          properties:
+            name: { type: string }
+            version: { type: string }
+        predicted_age: { type: number }
+        heads:
+          type: array
+          items: { $ref: "#/components/schemas/HeadResult" }
+        label_age:
+          description: Idade real (só na simulação)
+          type: [integer, "null"]
+
+    HeadLiveMetrics:
+      type: object
+      required: [threshold_age, n_minor_true, n_adult_true]
+      properties:
+        threshold_age: { $ref: "#/components/schemas/ThresholdAge" }
+        n_minor_true: { type: integer, description: Eventos rotulados com idade < threshold_age }
+        n_adult_true: { type: integer }
+        recall:
+          type: [number, "null"]
+          description: TP / (TP + FN). Nulo se n_minor_true = 0
+        false_adult_rate:
+          type: [number, "null"]
+          description: FN / (TP + FN) = 1 - recall
+        precision: { type: [number, "null"] }
+        f2: { type: [number, "null"] }
+
+    LiveMetrics:
+      type: object
+      required: [window_start, window_end, n_events, n_predicted, n_rejected, n_labeled, heads, devices]
+      properties:
+        window_start: { type: string, format: date-time }
+        window_end: { type: string, format: date-time }
+        n_events: { type: integer, description: Eventos aceitos pelo ingestor }
+        n_predicted: { type: integer }
+        n_rejected: { type: integer, description: Mensagens rejeitadas pelo ingestor }
+        n_labeled: { type: integer }
+        events_per_minute: { type: number }
+        latency_ms_p50: { type: [number, "null"], description: Do recebimento à predição }
+        latency_ms_p95: { type: [number, "null"] }
+        mae: { type: [number, "null"] }
+        heads:
+          type: array
+          items: { $ref: "#/components/schemas/HeadLiveMetrics" }
+        devices:
+          type: array
+          items: { $ref: "#/components/schemas/Device" }
+
+    Device:
+      type: object
+      required: [device_id, status]
+      properties:
+        device_id: { $ref: "#/components/schemas/DeviceId" }
+        site_label: { type: [string, "null"] }
+        status: { type: string, enum: [online, offline, unknown] }
+        last_status_at: { type: [string, "null"], format: date-time }
+        last_event_at: { type: [string, "null"], format: date-time }
+        events_in_window: { type: integer }

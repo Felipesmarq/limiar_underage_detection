@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/felipesmarq/limiar_underage_detection/contracts/mqtt/embedding_event.schema.json",
+  "title": "EmbeddingEvent",
+  "description": "Um rosto detectado por um totem simulado, já convertido em embedding. Publicado em limiar/v1/devices/{device_id}/embeddings. Nunca contém imagem.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "device_id",
+    "captured_at",
+    "published_at",
+    "backbone",
+    "embedding_dim",
+    "embedding",
+    "face"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$",
+      "description": "Versão do contrato. MAJOR fixo em 1 neste tópico."
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "UUID v4 gerado no edge. Chave de idempotência."
+    },
+    "device_id": {
+      "type": "string",
+      "pattern": "^totem-[a-z0-9-]{1,40}$"
+    },
+    "captured_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Quando o quadro foi capturado (UTC, RFC 3339)."
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Quando a mensagem foi publicada (UTC, RFC 3339)."
+    },
+    "backbone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "weights_sha256"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": ["farl-vit-b16", "clip-vit-b16"]
+        },
+        "weights_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Hash dos pesos usados. A DAG batch_inference só envia à API eventos com o mesmo backbone e hash do champion, e a API rejeita com 409 qualquer divergência (ADR 0009)."
+        }
+      }
+    },
+    "embedding_dim": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4096
+    },
+    "embedding": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": { "type": "number" },
+      "description": "Vetor L2-normalizado. O tamanho deve ser igual a embedding_dim (verificado pelo ingestor)."
+    },
+    "face": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["detector", "score", "bbox_norm"],
+      "properties": {
+        "detector": { "type": "string", "enum": ["yunet", "precropped"] },
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "bbox_norm": {
+          "type": "array",
+          "description": "[x, y, largura, altura], normalizados entre 0 e 1 em relação ao quadro.",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "timing_ms": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "detect": { "type": "number", "minimum": 0 },
+        "embed": { "type": "number", "minimum": 0 }
+      }
+    },
+    "evaluation_label": {
+      "type": "object",
+      "description": "SÓ NA SIMULAÇÃO: idade real da imagem do split stream, usada para monitorar recall ao vivo.",
+      "additionalProperties": false,
+      "required": ["age", "source_dataset", "sample_id"],
+      "properties": {
+        "age": { "type": "integer", "minimum": 0, "maximum": 120 },
+        "source_dataset": { "type": "string", "enum": ["utkface", "fgnet"] },
+        "sample_id": { "type": "string", "minLength": 1, "maxLength": 200 }
+      }
+    }
+  }
+}

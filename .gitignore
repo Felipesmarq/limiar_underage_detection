@@ -1,0 +1,37 @@
+# Dados: imagens e derivados nunca entram no git (constituição, Art. 2.3)
+data/*
+!data/README.md
+
+# Artefatos do MLflow (volume local)
+mlruns/*
+!mlruns/.gitkeep
+
+# Pesos de modelos baixados (backbones, detector)
+*.pt
+*.pth
+*.onnx
+*.safetensors
+
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Airflow (logs locais)
+logs/
+
+# Sistema / editor
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "event_id": "3f2b8c1e-6a4d-4e2f-9b7a-1c5d8e9f0a12",
+  "device_id": "totem-01",
+  "captured_at": "2026-12-01T14:03:21.512Z",
+  "published_at": "2026-12-01T14:03:21.734Z",
+  "backbone": {
+    "name": "farl-vit-b16",
+    "weights_sha256": "c650ac9987a5191c9000f23e69ee7550c251a065fc6145bc7bbb4abd0a403e5a"
+  },
+  "embedding_dim": 512,
+  "embedding": [
+    0.013858,
+    -0.047295,
+    0.034128
+  ],
+  "face": {
+    "detector": "precropped",
+    "score": 1.0,
+    "bbox_norm": [
+      0.0,
+      0.0,
+      1.0,
+      1.0
+    ]
+  },
+  "timing_ms": {
+    "detect": 0.0,
+    "embed": 184.2
+  },
+  "evaluation_label": {
+    "age": 15,
+    "source_dataset": "utkface",
+    "sample_id": "utkface:15_1_0_20170109214008165"
+  },
+  "image_b64": "iVBORw0KGgo..."
+}

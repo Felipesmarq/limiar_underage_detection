@@ -1,0 +1,146 @@
+# 000 — Arquitetura e stack
+
+Status: **proposta** · Depende de: `specs/constitution.md`
+
+## 1. Visão geral
+
+O sistema reproduz o paper em escala reduzida e o coloca num pipeline completo de MLOps, rodando localmente em CPU.
+
+```
+                 ┌──────────────── caminho em tempo real ────────────────┐
+ [edge-sim] ──MQTT──> [mosquitto] ──> [ingestor] ──> [postgres] <── [airflow: batch_inference] ──> [api]
+ (embedding,                                             ▲                                          │
+  sem imagem)                                            │                                          ▼
+                                                         └──────────── [dashboard] <────────────────┘
+
+                 ┌──────────────── caminho de treino ────────────────────┐
+ [airflow: bootstrap_dataset] ──> [airflow: extract_embeddings] ──> [airflow: train_models] ──> [mlflow registry]
+                                                                                                   │ alias "champion"
+                                                                                                   ▼
+                                                                                                 [api]
+```
+
+**Ideia central:** os backbones (FaRL e CLIP ViT-B/16) ficam congelados. Cada imagem vira um vetor de 512 números **uma única vez**. Todo o aprendizado acontece sobre esses vetores: modelos clássicos (scikit-learn) e o MLP multitarefa do paper (PyTorch). Por isso o projeto cabe numa CPU.
+
+## 2. Componentes e stack
+
+| Serviço (compose) | Responsabilidade | Tecnologia | Por quê |
+|---|---|---|---|
+| `postgres` | Banco da aplicação + metadados do Airflow e do MLflow (bancos separados na mesma instância) | PostgreSQL 16 | Uma instância só para economizar RAM. Suporta arrays (`REAL[]`) para embeddings |
+| `mosquitto` | Broker MQTT | Eclipse Mosquitto 2.x | Leve (~10 MB de RAM), padrão de mercado |
+| `edge-sim` | Simula N totens de verificação: lê imagens do split `stream`, detecta e recorta o rosto, extrai o embedding e publica | Python 3.11, PyTorch CPU, OpenCV (YuNet), paho-mqtt 2.x | O único componente que vê imagens. Cumpre o Artigo 2 |
+| `ingestor` | Assina os tópicos, valida o payload contra o JSON Schema e grava em `raw.*` | Python 3.11, paho-mqtt, jsonschema, psycopg 3 | Separa transporte de persistência. Rejeita mensagem fora do contrato |
+| `airflow` | Orquestra as DAGs (seção 4) | Apache Airflow 3.x, `LocalExecutor`, imagem própria com as dependências de ML | Exigência da disciplina. `LocalExecutor` dispensa Redis/Celery |
+| `mlflow` | Tracking, artefatos e Model Registry | MLflow 3.x, backend no Postgres, artefatos no volume `mlruns/` | Exigência da disciplina. Alias `champion` define o modelo servido |
+| `api` | Inferência e consulta de predições e métricas | FastAPI + Pydantic v2 + Uvicorn | Contrato OpenAPI gerado e validado automaticamente |
+| `dashboard` | Monitoramento ao vivo e resultados dos experimentos | Streamlit | Rápido de construir, consome API e Postgres |
+
+Bibliotecas de ML: scikit-learn, PyTorch (CPU), Optuna, pandas, matplotlib/seaborn, `open_clip` ou `clip` para carregar FaRL e CLIP (o FaRL usa a mesma arquitetura do CLIP ViT-B/16).
+
+**Política de versões:** cada imagem e pacote é fixado na versão estável mais recente **no dia em que a spec 010 for implementada**, e as versões ficam registradas em `requirements*.txt` e no `docker-compose.yml`.
+
+## 3. Orçamento de memória (estimativa a validar)
+
+| Serviço | RAM estimada |
+|---|---|
+| postgres | 300 MB |
+| mosquitto | 20 MB |
+| edge-sim (ViT-B/16 carregado) | 1,0–1,5 GB |
+| ingestor | 100 MB |
+| airflow (scheduler + api-server + dag-processor) | 1,5–2,5 GB (pico na extração de embeddings) |
+| mlflow | 300 MB |
+| api (só o MLP/modelo clássico, sem backbone) | 300–500 MB |
+| dashboard | 300 MB |
+| **Total** | **~4–6 GB** (limite da constituição: 8 GB) |
+
+No Windows, o Docker roda dentro do WSL2. Limite a VM em `%UserProfile%\.wslconfig` (`memory=10GB`) para o sistema não travar.
+
+## 4. DAGs do Airflow
+
+| DAG | Gatilho | O que faz |
+|---|---|---|
+| `bootstrap_dataset` | `@once`, automático no primeiro `up` (ADR 0007) | Lê UTKFace e FG-NET de `data/raw/` → confere SHA-256 (falha com mensagem clara se faltar arquivo) → recorta rostos do FG-NET (YuNet) → cria splits e folds → grava `ml.bootstrap_sample` |
+| `extract_embeddings` | Asset produzido por `bootstrap_dataset`, uma vez por backbone | Extrai embeddings FaRL e CLIP → grava `ml.bootstrap_embedding` (com hash dos pesos) |
+| `train_models` | Asset produzido por `extract_embeddings` (e manual para novas rodadas) | Roda os experimentos 01–06 → registra no MLflow → promove `champion` se melhorar o F2@18 na validação |
+| `batch_inference` | a cada 1 min | Lê backbone e hash do champion em `GET /v1/model` → busca em `ml.v_pending_event` só eventos desse par → `POST /v1/predict/batch` (lotes de até 256) → grava `ml.prediction` e `ml.prediction_head`; itens apontados em `invalid_items` vão para `ml.prediction_failure` (ADR 0009) |
+
+Splits do UTKFace (estratificados por faixa etária): **70% treino / 10% validação / 10% teste / 10% stream**. O split `stream` é reservado para a demonstração ao vivo e não é usado em nenhuma avaliação do relatório.
+
+## 5. Modelagem (como a spec da disciplina é atendida)
+
+| Exigência da disciplina | Como fica no projeto |
+|---|---|
+| Baseline | Regressão Linear (idade) e Regressão Logística (menor de 18) sobre embeddings FaRL |
+| ≥ 3 modelos comparados | KNN, Árvore de Decisão, Random Forest, AdaBoost e MLP (scikit-learn), nas mesmas duas tarefas |
+| Holdout | Split treino/validação/teste do UTKFace |
+| k-fold | `StratifiedKFold` (k=5, estratificado por faixa etária) no treino do UTKFace |
+| Leave-One-Out | *Leave-One-Person-Out* no FG-NET (82 pessoas) |
+| Otimização | Optuna (TPE) para os melhores modelos + Grid Search no KNN para comparar estratégias |
+| Reprodução do paper | MLP multitarefa em PyTorch (cabeça de idade + cabeças binárias 12, 15, 18 e 21), com loss focal reponderada por α e amostragem balanceada por idade, comparado com o MLP "só idade" |
+| Contribuição a) | Cabeças extras para 13 e 16 anos |
+| Contribuição b) | Mesmo pipeline com embeddings CLIP ViT-B/16 no lugar do FaRL |
+
+> ⚠️ Validar com o professor: o MLP multitarefa em PyTorch conta como o MLP da lista ou como "modelo adicional"?
+
+## 6. Estrutura do repositório
+
+```
+/
+├── specs/                 # constitution.md + uma pasta por componente
+├── contracts/             # mqtt/, db/, api/ — fonte da verdade
+├── docs/adr/              # decisões arquiteturais
+├── data/                  # README.md com licenças; dados fora do git
+├── notebooks/             # EDA e análise dos experimentos (só leem dados prontos)
+├── src/limiar/            # código compartilhado: features, modelos, avaliação
+├── embedded/              # edge-sim
+├── ingestor/
+├── dags/                  # DAGs do Airflow
+├── api/
+├── app/                   # dashboard Streamlit
+├── mlruns/                # artefatos do MLflow (volume)
+├── reports/               # relatório SBC (PDF)
+├── docker-compose.yml
+└── README.md
+```
+
+## 7. Mapa de specs
+
+| Spec | Componente | Depende de |
+|---|---|---|
+| 001-dataset-bootstrap-eda | Download, splits, EDA e ≥ 5 visualizações | — |
+| 002-extracao-embeddings | FaRL + CLIP, cache com hash | 001 |
+| 003-modelagem-classica | Baseline, comparação, validação, Optuna | 002 |
+| 004-multitarefa-paper | Reprodução + contribuições a) e b) | 002 |
+| 005-edge-mqtt | Simulador de totens | contratos |
+| 006-ingestao | Ingestor MQTT → Postgres | contratos |
+| 007-pipeline-airflow | As quatro DAGs | 001–006 |
+| 008-api-inferencia | FastAPI | contratos, 004 |
+| 009-dashboard | Streamlit | 008 |
+| 010-conteinerizacao | Compose com um comando | todos |
+| 011-relatorio-sbc | Relatório no template SBC | todos |
+
+Ordem sugerida para um dev solo: **001 → 002 → 003 → 004** (o grosso da nota: 15% + 30%) em paralelo com o esqueleto **010** (compose com postgres, mosquitto e mlflow), depois **005 → 006 → 008 → 007 → 009**, e por fim **011**.
+
+## 8. ADRs
+
+Registrados em `docs/adr/` (índice em `docs/adr/README.md`).
+
+1. `0001` — Backbone congelado + embeddings em vez de fine-tuning (CPU). *aceita*
+2. `0002` — Edge publica embeddings, não imagens (privacidade). *aceita*
+3. `0003` — Uma instância Postgres para app, Airflow e MLflow. *aceita*
+4. `0004` — Inferência em micro-lote pelo Airflow em vez de streaming na API. *aceita*
+5. `0005` — Leave-One-Person-Out no FG-NET como estratégia de LOO. *aceita*
+6. `0006` — Ponto de operação com recall 0,99 escolhido na validação. *aceita*
+7. `0007` — Obtenção dos datasets e o "um comando só". *aceita*
+8. `0008` — Teste externo e LOPO no FG-NET são protocolos separados. *aceita*
+9. `0009` — Filtro por champion e falhas por evento no batch_inference. *aceita*
+10. `0010` — Migrações do banco com executor próprio em shell. *proposta*
+
+## 9. Pendências
+
+- [ ] Confirmar o enquadramento do MLP multitarefa (seção 5).
+- [x] Aceitar os ADRs 0007, 0008 e 0009 (aceitos em 2026-11-26).
+- [ ] Aceitar o ADR 0010 (migrações do banco), proposto na spec 010.
+- [ ] Medir a RAM real do compose: a máquina de desenvolvimento tem 14 GB, não os 16 GB da referência.
+- [ ] Escolher e registrar a cópia pública do FG-NET em `data/README.md`.
+- [ ] Medir o tempo real de extração de embeddings em um lote de 500 imagens antes de rodar tudo.

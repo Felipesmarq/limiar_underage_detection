@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/felipesmarq/limiar_underage_detection/contracts/mqtt/device_status.schema.json",
+  "title": "DeviceStatus",
+  "description": "Estado de um totem simulado. Publicado retained em limiar/v1/devices/{device_id}/status. Também usado como Last Will (status=offline).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "device_id", "status", "sent_at"],
+  "properties": {
+    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "device_id": { "type": "string", "pattern": "^totem-[a-z0-9-]{1,40}$" },
+    "status": { "type": "string", "enum": ["online", "offline"] },
+    "sent_at": { "type": "string", "format": "date-time" },
+    "site_label": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "Local simulado do totem, para exibição no dashboard."
+    },
+    "uptime_s": { "type": "number", "minimum": 0 },
+    "events_published": { "type": "integer", "minimum": 0 },
+    "events_dropped": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Quadros descartados (sem rosto detectado ou fila cheia)."
+    },
+    "target_fps": { "type": "number", "exclusiveMinimum": 0 }
+  }
+}

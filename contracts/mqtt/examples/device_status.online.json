@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "device_id": "totem-01",
+  "status": "online",
+  "sent_at": "2026-12-01T14:03:00Z",
+  "site_label": "Totem simulado 01",
+  "uptime_s": 312.5,
+  "events_published": 287,
+  "events_dropped": 9,
+  "target_fps": 1.0
+}
