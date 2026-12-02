@@ -30,4 +30,69 @@ Fase de especificação. Ainda não há código: pela constituição (Art. 9), c
 
 ## Como rodar
 
-Será definido na spec `010-conteinerizacao`. O alvo é um único `docker compose up` (constituição, Art. 1).
+Tudo sobe com um comando (constituição, Art. 1; spec [`010-conteinerizacao`](specs/010-conteinerizacao/spec.md)). Hoje está pronta a **Fase A**, o esqueleto: Postgres, migrações do banco, broker MQTT e MLflow. Os outros serviços entram no compose junto com as suas specs.
+
+### Requisitos
+
+- Docker Engine com o plugin Compose v2 (testado com Docker 29.9 e Compose v5.7) e `bash`. Nada mais precisa estar instalado no host.
+- CPU basta, nenhuma GPU é usada. A solução completa cabe em 8 GB de RAM. A Fase A sozinha usa uns 420 MB em repouso.
+- Portas livres em `127.0.0.1`: 5432 (Postgres), 1883 (MQTT) e 5000 (MLflow). Todas podem ser trocadas (veja abaixo).
+
+### Subir
+
+```bash
+docker compose up -d
+```
+
+Não há nenhum passo antes nem depois: não é preciso copiar `.env` nem criar banco. Na primeira vez, o compose constrói a imagem do MLflow, o que leva uns minutos. Para esperar tudo ficar saudável, use `docker compose up -d --wait`. Para ver o estado, use `docker compose ps`: o `db-migrate` aparece como `exited (0)`, porque roda uma vez e termina.
+
+| Serviço | Endereço no host | Dentro da rede do compose |
+|---|---|---|
+| MLflow (UI e tracking) | <http://localhost:5000> | `http://mlflow:5000` |
+| Postgres (bancos `limiar`, `airflow`, `mlflow`) | `localhost:5432`, usuário `limiar`, senha `limiar-dev` | `postgres:5432` |
+| Broker MQTT | `localhost:1883` | `mosquitto:1883` |
+
+Para registrar runs de um notebook ou script no host, use `MLFLOW_TRACKING_URI=http://localhost:5000`. Os artefatos são enviados ao servidor e ficam em `mlruns/`.
+
+Para parar, use `docker compose down`, que mantém os dados. `docker compose down -v` **apaga** o banco e o broker.
+
+### Mudar portas, senha ou usuário
+
+Todas as variáveis têm padrão no `docker-compose.yml`. Para mudar alguma, copie [`.env.example`](.env.example) para `.env` e altere só o que precisar. Exemplo, se a porta 5432 já estiver em uso:
+
+```bash
+echo "LIMIAR_PG_PORT=5433" >> .env
+```
+
+> ⚠️ As senhas padrão (`limiar-dev`) servem **só para uso local**. As portas são publicadas apenas em `127.0.0.1`, e o broker MQTT aceita conexões anônimas por isso. Não exponha esses serviços em rede.
+
+### Linux: dono dos arquivos
+
+O MLflow grava em `mlruns/` com o UID/GID `1000` por padrão. Se `id -u` não for 1000 no seu usuário, rode assim (ou ponha os valores no `.env`):
+
+```bash
+LIMIAR_UID=$(id -u) LIMIAR_GID=$(id -g) docker compose up -d
+```
+
+### Windows (WSL2)
+
+- Use o Docker Desktop com o backend WSL2, ou o Docker instalado dentro da distro.
+- Clone o repositório **dentro** do sistema de arquivos do WSL (`~/projetos/...`), não em `/mnt/c/...`. Os bind mounts em `/mnt/c` são muito lentos.
+- Limite a memória da VM em `%UserProfile%\.wslconfig` para o Windows não travar:
+  ```ini
+  [wsl2]
+  memory=10GB
+  ```
+- O `.gitattributes` força LF nos scripts e configurações, então o clone no Windows não quebra os containers por causa de CRLF.
+
+### Mudar o banco
+
+O schema vive em [`contracts/db/`](contracts/db/README.md). Para mudar, crie uma migração numerada nova (`02_….sql`). O próximo `docker compose up -d` a aplica sem apagar dados. Um arquivo já aplicado nunca é editado (veja as regras em `contracts/db/README.md`).
+
+### Teste de fumaça
+
+```bash
+scripts/smoke/010_fase_a.sh
+```
+
+Verifica os critérios CA-A1 a CA-A11 da spec 010 em cerca de 1 minuto. Ele roda num projeto compose separado (`limiar-smoke`), em outras portas (15432, 11883 e 15000), com cópias temporárias de `contracts/db` e `mlruns/`, e ignora o `.env`. Por isso **não toca nos seus dados de desenvolvimento**. No fim, ele apaga tudo o que criou. Sai com código 0 se tudo passar, ou com código ≠ 0 e o nome do critério que falhou.
