@@ -17,16 +17,16 @@ Status: **rascunho** · Spec: [`spec.md`](spec.md) · ADRs: 0003, 0007, 0010
 | `contracts/db/01_schema.sql` | alterado | Sai o `BEGIN;`/`COMMIT;`, porque o executor abre a transação (seção 4) |
 | `contracts/db/README.md` | novo | Regras para escrever migrações |
 | `README.md` | alterado | Seção "Como rodar", requisitos, avisos para Windows/WSL2 e Linux |
-| `specs/000-arquitetura/plan.md` | alterado | Pastas `infra/` e `scripts/` na estrutura; versões fixadas |
+| `specs/000-arquitetura/plan.md` | alterado | Pastas `infra/` e `scripts/` na estrutura; RAM medida da Fase A |
 
 ## 2. Topologia da Fase A
 
 ```
                        rede "limiar" (bridge)
  ┌───────────────────────────────────────────────────────────────┐
- │  postgres ──healthy──> db-migrate ──completed──> (ingestor, api, airflow… na Fase B)
- │     │                                                         │
- │     └──healthy──> mlflow (banco "mlflow"; não depende do db-migrate)
+ │  postgres ──healthy──> db-migrate ──completed──> mlflow (banco "mlflow")
+ │     │                       └──────completed──> (ingestor, api, airflow… na Fase B)
+ │     └──────────healthy─────────────────────────> mlflow
  │                                                               │
  │  mosquitto (independente)                                     │
  └───────────────────────────────────────────────────────────────┘
@@ -35,11 +35,13 @@ Status: **rascunho** · Spec: [`spec.md`](spec.md) · ADRs: 0003, 0007, 0010
 
 As portas no host são configuráveis (`LIMIAR_PG_PORT`, `LIMIAR_MQTT_PORT`, `LIMIAR_MLFLOW_PORT`) para não brigar com serviços que já existam na máquina.
 
+**Por que o `mlflow` depende do `db-migrate`** (mudança na T07): o MLflow não usa o banco `limiar`, mas o `docker compose up --wait` (Compose v5.7) trata um serviço de execução única que terminou com código 0 como falha, a menos que outro serviço dependa dele com `service_completed_successfully`. Sem nenhum dependente na Fase A, o CA-A1 não passaria. O efeito colateral é aceitável: com uma migração quebrada, o MLflow também não sobe, e o `up` já falharia de qualquer jeito. Na Fase B, os serviços que usam o banco `limiar` também passam a depender do `db-migrate`.
+
 ## 3. Serviços
 
 ### `postgres`
 
-- Imagem `postgres:16.<patch>-alpine` (patch fixado na T01).
+- Imagem `postgres:16.16-alpine` (fixada na T01, seção 6).
 - `POSTGRES_DB=limiar`, `POSTGRES_USER=${LIMIAR_PG_USER:-limiar}` e `POSTGRES_PASSWORD=${LIMIAR_PG_PASSWORD:-limiar-dev}`. Um superusuário único para os três bancos basta num ambiente local (ADR 0003).
 - Só `contracts/db/00_databases.sql` vai para `/docker-entrypoint-initdb.d/`, montado como arquivo, read-only. O schema da aplicação **não** é aplicado pelo initdb, e sim pelo `db-migrate`.
 - Volume nomeado `pgdata`.
@@ -54,7 +56,7 @@ As portas no host são configuráveis (`LIMIAR_PG_PORT`, `LIMIAR_MQTT_PORT`, `LI
 
 ### `mosquitto`
 
-- Imagem `eclipse-mosquitto:2.<minor>.<patch>`.
+- Imagem `eclipse-mosquitto:2.1.4-alpine` (fixada na T01, seção 6).
 - `mosquitto.conf`:
   ```
   listener 1883
@@ -73,7 +75,7 @@ As portas no host são configuráveis (`LIMIAR_PG_PORT`, `LIMIAR_MQTT_PORT`, `LI
 
 ### `mlflow`
 
-- Imagem própria (`infra/mlflow/Dockerfile`): `python:3.11.<patch>-slim` + `mlflow==3.x.y` + `psycopg2-binary==…`. `HOME=/tmp`, para rodar com qualquer UID.
+- Imagem própria (`infra/mlflow/Dockerfile`): `python:3.11.18-slim` + `mlflow==3.18.0` + `psycopg2-binary==2.9.13`. `HOME=/tmp`, para rodar com qualquer UID.
 - `user: "${LIMIAR_UID:-1000}:${LIMIAR_GID:-1000}"` (spec R10).
 - Comando:
   ```
@@ -82,9 +84,12 @@ As portas no host são configuráveis (`LIMIAR_PG_PORT`, `LIMIAR_MQTT_PORT`, `LI
     --serve-artifacts --artifacts-destination /mlruns
   ```
   Com `--serve-artifacts`, os runs novos recebem `mlflow-artifacts:/…` como local de artefato. O cliente envia os arquivos por HTTP ao servidor, e só o `mlflow` monta `./mlruns:/mlruns`.
-- **Validação de Host:** se a versão fixada recusar requisições com `Host: mlflow:5000`, adicionar a opção de hosts permitidos com `mlflow:5000,localhost:5000,127.0.0.1:5000`. Isso deve ser verificado na T06, consultando o `mlflow server --help` da versão fixada.
+- **Validação de Host (verificada na T07):** o `mlflow server --help` da 3.18.0 tem `--allowed-hosts`. Por padrão, ele só aceita `localhost` (qualquer porta) e IPs privados, e devolve 403 para outros nomes. O compose passa `--allowed-hosts=mlflow,mlflow:*,localhost,localhost:*,127.0.0.1,127.0.0.1:*`. O script de fumaça registra um run de outro container com `Host: mlflow:5000` (CA-A7). Um teste manual com um nome fora da lista recebeu 403.
+- **Executor de jobs desligado (`MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false`):** a 3.18.0 sobe, por padrão, um executor de jobs (huey) com ~8 processos Python, cerca de 1,9 GB, que estourava o `mem_limit` de 512m (o container era morto por OOM logo depois de ficar `healthy`). Esses jobs só servem a recursos de GenAI (juízes, rollups de traces), que o projeto não usa. Desligado, o MLflow fica em ~370 MB.
+- **`--workers=1`:** o padrão é 4 processos uvicorn. Um basta para uso local e cabe no limite de 512m.
+- **Pasta de artefatos configurável:** o bind é `${LIMIAR_MLRUNS_DIR:-./mlruns}:/mlruns`, para o script de fumaça usar uma pasta temporária e não sujar o `mlruns/` de desenvolvimento.
 - Healthcheck: `python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:5000/health',timeout=3).status==200 else 1)"`.
-- `depends_on: postgres (service_healthy)`. O MLflow roda as próprias migrações (Alembic) no banco `mlflow` ao subir.
+- `depends_on: postgres (service_healthy)` e `db-migrate (service_completed_successfully)` (ver seção 2). O MLflow roda as próprias migrações (Alembic) no banco `mlflow` ao subir.
 
 ## 4. Executor de migrações (`scripts/db/migrate.sh`)
 
@@ -124,11 +129,17 @@ Preenchido na T01, com a versão estável mais recente no dia da implementação
 
 | Componente | Restrição | Versão fixada | Data da consulta |
 |---|---|---|---|
-| `postgres` (imagem) | 16.x, alpine | _a preencher_ | |
-| `eclipse-mosquitto` (imagem) | 2.x | _a preencher_ | |
-| `python` (base das imagens próprias) | 3.11.x, slim | _a preencher_ | |
-| `mlflow` (pip) | 3.x | _a preencher_ | |
-| `psycopg2-binary` (pip) | compatível com Python 3.11 | _a preencher_ | |
+| `postgres` (imagem) | 16.x, alpine | `postgres:16.16-alpine` | 2026-12-02 |
+| `eclipse-mosquitto` (imagem) | 2.x | `eclipse-mosquitto:2.1.4-alpine` | 2026-12-02 |
+| `python` (base das imagens próprias) | 3.11.x, slim | `python:3.11.18-slim` | 2026-12-02 |
+| `mlflow` (pip) | 3.x | `mlflow==3.18.0` | 2026-12-02 |
+| `psycopg2-binary` (pip) | compatível com Python 3.11 | `psycopg2-binary==2.9.13` | 2026-12-02 |
+
+Fontes: tags do Docker Hub e versões do PyPI consultadas no dia. Observações:
+
+- No Postgres (≥ 10), a versão é `MAIOR.MENOR`, e o `MENOR` já é a versão de correção. `16.16` é o patch mais recente da série 16. Por isso o CA-A9 aceita `16.16` para o Postgres e exige `X.Y.Z` nas outras imagens.
+- A série 2.1 do Mosquitto só publica tags `-alpine`. A 2.0.23 também estava disponível, mas a 2.1.4 é a estável mais recente da 2.x.
+- A imagem própria do MLflow é marcada `limiar/mlflow:3.18.0` no compose. Ao mudar o `Dockerfile` ou o `requirements.txt`, troque a tag (ou rode `docker compose build mlflow`).
 
 ## 7. Script de fumaça (`scripts/smoke/010_fase_a.sh`)
 
@@ -136,6 +147,10 @@ Preenchido na T01, com a versão estável mais recente no dia da implementação
 - Não precisa de nada instalado no host além de Docker e bash. Os clientes rodam dentro dos containers (`psql`, `mosquitto_pub/sub`, e o `python` da imagem do MLflow).
 - Sai com código ≠ 0 no primeiro critério que falhar e imprime qual foi.
 - Sempre faz `down -v` do projeto `limiar-smoke` e apaga os temporários ao sair (`trap`).
+- **CA-A11 sem mexer no `.env` do usuário:** em vez de renomear o `.env` (arriscado se o script for interrompido), todo comando usa `--env-file` apontando para um arquivo vazio, e as variáveis `LIMIAR_*` do shell são descartadas no início. O efeito é o mesmo: o `up` roda só com os padrões do `docker-compose.yml` mais as portas e pastas do teste.
+- **CA-A5 com o `mlflow` como dependente:** o script para o `mlflow`, edita a cópia de `01_schema.sql` e roda `up`. O `db-migrate` tem de sair com código ≠ 0 citando o arquivo, e o `mlflow` tem de continuar parado.
+- Também usa `LIMIAR_MLRUNS_DIR` temporário e `LIMIAR_UID`/`LIMIAR_GID` = `id -u`/`id -g`, para o CA-A7 conferir o dono do artefato contra o usuário real.
+- Portas padrão do teste: 15432, 11883 e 15000. Dá para mudar com `SMOKE_PG_PORT`, `SMOKE_MQTT_PORT` e `SMOKE_MLFLOW_PORT`.
 
 ## 8. Linux e Windows
 
