@@ -10,6 +10,8 @@ Projeto individual da disciplina de Aprendizado de Máquina (CESAR School, unida
 
 Cada componente segue spec → plan → tasks → código (constituição, Art. 9).
 
+- **Spec 001 (dataset e EDA):** bootstrap do UTKFace e do FG-NET (recorte YuNet, splits, manifesto, banco) e EDA com 6 figuras, testados com datasets em miniatura. Falta rodar com os arquivos reais em `data/raw/`.
+- **Spec 002 (embeddings):** extração FaRL/CLIP com cache por hash dos pesos, testada com encoder aleatório. Falta baixar os pesos e medir o tempo real.
 - **Spec 004 (reprodução do paper):** núcleo implementado e testado com embeddings sintéticos (tarefas T01–T10). Falta rodar com os embeddings reais, que dependem das specs 001 e 002.
 - **Spec 010 (compose):** Fase A pronta (Postgres, migrações, Mosquitto e MLflow), verificada pelo `scripts/smoke/010_fase_a.sh`. A Fase B entra junto com as specs 005–009.
 
@@ -33,6 +35,17 @@ Rodar um experimento da spec 004 com dados sintéticos, gravando num MLflow loca
 ```
 
 Com o compose de pé (spec 010), basta omitir `--tracking-uri`: o padrão é `http://localhost:5000`.
+
+Preparar os dados (specs 001 e 002), com o Postgres do compose no ar e os arquivos em `data/raw/` (ver `data/README.md`):
+
+```bash
+.venv/bin/python -m limiar.bootstrap.run                       # recortes, splits, manifesto e ml.bootstrap_sample
+.venv/bin/python -m limiar.eda                                 # figuras em reports/figuras/eda/
+.venv/bin/python -m limiar.embeddings.extract --backbone farl-vit-b16 --benchmark 500
+.venv/bin/python -m limiar.embeddings.extract --backbone farl-vit-b16
+```
+
+Os testes marcados com `db` sobem um Postgres descartável via Docker (`.venv/bin/pytest -m db`).
 
 ## Onde está cada coisa
 

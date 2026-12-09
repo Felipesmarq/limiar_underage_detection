@@ -1,0 +1,19 @@
+{
+  "_comentario": "Manifesto dos pesos dos backbones (spec 002, R6-R9). sha256 = null significa 'a confirmar': o hash observado no primeiro download é aceito, gravado em <arquivo>.sha256 e cobrado depois; leve-o para cá (tarefa T05). Os arquivos ficam em <LIMIAR_DATA_DIR>/models/, fora do git.",
+  "farl-vit-b16": {
+    "file": "FaRL-Base-Patch16-LAIONFace20M-ep16.pth",
+    "url": "https://github.com/FacePerceiver/FaRL/releases/download/pretrained_weights/FaRL-Base-Patch16-LAIONFace20M-ep16.pth",
+    "sha256": null,
+    "state_dict_key": "state_dict",
+    "status": "a confirmar: URL (release do repositório oficial do FaRL), SHA-256 e licença",
+    "origem": "FaRL (Zheng et al., CVPR 2022), pré-treinado no LAION-Face 20M por 16 épocas; o mesmo checkpoint do paper (docs/paper/metodo.md)"
+  },
+  "clip-vit-b16": {
+    "file": "clip-vit-b16-openai.open_clip_pytorch_model.bin",
+    "url": "https://huggingface.co/timm/vit_base_patch16_clip_224.openai/resolve/main/open_clip_pytorch_model.bin",
+    "sha256": null,
+    "state_dict_key": null,
+    "status": "a confirmar: SHA-256 e licença (repositório timm/vit_base_patch16_clip_224.openai, o mesmo que o open_clip 4.3.0 usa para pretrained='openai')",
+    "origem": "CLIP ViT-B/16 da OpenAI (Radford et al., 2021), convertido para o formato do open_clip"
+  }
+}
