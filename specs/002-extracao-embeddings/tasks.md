@@ -14,8 +14,9 @@ Spec: [`spec.md`](spec.md) · Plano: [`plan.md`](plan.md)
 - [x] **T04 — CLI e benchmark.** `python -m limiar.embeddings.extract` com `--benchmark`.
   *Pronto quando:* passa o CA8.
 
-- [ ] **T05 — Confirmar pesos.** Baixar os pesos reais, conferir a origem e a licença, e levar os SHA-256 observados para o `weights.json` e o `data/README.md`.
+- [x] **T05 — Confirmar pesos.** Baixar os pesos reais, conferir a origem e a licença, e levar os SHA-256 observados para o `weights.json` e o `data/README.md`.
   *Pronto quando:* o manifesto não tem mais nenhum "a confirmar".
+  *Licenças (2026-12-09):* FaRL MIT, CLIP MIT, YuNet MIT, conferidas nos repositórios. Com isso, a T05 está concluída.
   *Andamento (2026-12-09):* pesos baixados das URLs do manifesto, SHA-256 registrados. O FaRL carrega depois de descartar a cabeça de masked image modeling do pré-treino (`encoder.PRETRAINING_ONLY_PREFIXES`); o CLIP dá embeddings idênticos aos do open_clip oficial. Faltam as licenças.
 
 - [ ] **T06 — Medir.** Rodar `--benchmark 500` com o FaRL real sobre o UTKFace (depende da 001 com dados reais) e registrar imagens/s e o tempo projetado no plan 000, seção 3.

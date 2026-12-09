@@ -3,19 +3,19 @@
   "utkface": {
     "arquivo": "UTKFace.tar.gz",
     "pasta": "UTKFace",
-    "sha256": null,
-    "origem": "UTKFace, versão Aligned & Cropped Faces (página oficial do dataset). Uso não comercial em pesquisa."
+    "sha256": "2c0655397b498e81b82d685ee74bee8c2e4364a5897caf3afec6ea48929024a7",
+    "origem": "UTKFace Aligned & Cropped (UTKFace.tar.gz, 106.634.631 bytes). O link oficial (susanqq.github.io/UTKFace) não serve mais o arquivo; cópia em https://huggingface.co/datasets/py97/UTKFace-Cropped/resolve/main/UTKFace.tar.gz (hash igual ao etag LFS publicado). Uso não comercial em pesquisa."
   },
   "fgnet": {
     "arquivo": "FGNET.zip",
     "pasta": "FGNET",
-    "sha256": null,
-    "origem": "FG-NET Aging Database (cópia pública a definir; ver data/README.md)."
+    "sha256": "228acddeba96e469f2ded9475ee87f4ab16398de27a2f3ec35a266a46ef2f7fc",
+    "origem": "FG-NET (FGNET.zip, 46.221.653 bytes, 1.002 imagens de 82 pessoas). O site original não distribui mais; cópia mantida por Yanwei Fu em http://yanweifu.github.io/FG_NET_data/FGNET.zip, 'só para pesquisa'."
   },
   "yunet": {
     "arquivo": "face_detection_yunet_2023mar.onnx",
     "url": "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
     "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
-    "origem": "OpenCV Zoo, modelo YuNet 2023mar. URL e SHA-256 confirmados em 2026-12-09 (232.589 bytes). Licença a confirmar."
+    "origem": "OpenCV Zoo, modelo YuNet 2023mar. URL e SHA-256 confirmados em 2026-12-09 (232.589 bytes). Licença MIT (models/face_detection_yunet/LICENSE)."
   }
 }

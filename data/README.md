@@ -6,8 +6,8 @@ Nenhum arquivo desta pasta, além deste README, entra no git (constituição, Ar
 
 | Dataset | Uso no projeto | Origem | Licença / termos | Status |
 |---|---|---|---|---|
-| UTKFace (Aligned & Cropped) | Treino, validação, k-fold, teste, split `stream` | Página oficial do UTKFace | Uso não comercial em pesquisa | Origem exata do arquivo e checksum a registrar |
-| FG-NET | Teste externo + Leave-One-Person-Out | **A definir** (não há distribuição oficial ativa) | **A confirmar** | Pendência do plan 000, seção 9 |
+| UTKFace (Aligned & Cropped) | Treino, validação, k-fold, teste, split `stream` | `UTKFace.tar.gz` (106,6 MB). O link oficial ([susanqq.github.io/UTKFace](https://susanqq.github.io/UTKFace/)) não serve mais o arquivo; cópia em [huggingface.co/datasets/py97/UTKFace-Cropped](https://huggingface.co/datasets/py97/UTKFace-Cropped) | Uso não comercial em pesquisa | Baixado em 2026-12-09. SHA-256 `2c0655397b498e81b82d685ee74bee8c2e4364a5897caf3afec6ea48929024a7` (igual ao etag LFS publicado). 23.708 imagens, 23.703 válidas |
+| FG-NET | Teste externo + Leave-One-Person-Out | `FGNET.zip` (46,2 MB). O site original não distribui mais; cópia mantida por Yanwei Fu em [yanweifu.github.io/FG_NET_data](https://yanweifu.github.io/FG_NET_data/) | "Só para pesquisa" (o mantenedor declara não ser dono do dataset) | Baixado em 2026-12-09. SHA-256 `228acddeba96e469f2ded9475ee87f4ab16398de27a2f3ec35a266a46ef2f7fc`. 1.002 imagens de 82 pessoas, 998 com rosto detectado |
 | CLAP2016 | Extra (idade aparente), só se sobrar tempo | — | — | Fora do núcleo (Art. 8) |
 
 ## Pesos de modelos
@@ -21,9 +21,9 @@ Enquanto um hash estiver `null` ("a confirmar"), o primeiro download é aceito e
 
 | Modelo | Arquivo | SHA-256 | Licença | Status |
 |---|---|---|---|---|
-| FaRL ViT-B/16 | `FaRL-Base-Patch16-LAIONFace20M-ep16.pth` (652 MB) | `67b4d6bcad0cd4bdaa302741e05e92eb82ecb334ef92446555b3abd3e3cd3862` | a confirmar | URL e hash confirmados em 2026-12-09 |
-| CLIP ViT-B/16 | `clip-vit-b16-openai.open_clip_pytorch_model.bin` (599 MB) | `52bdba61c0cb19e034fc891b15e6f15291d4c06dcceae69b772776c7bc9f8b35` | a confirmar | URL e hash confirmados em 2026-12-09 |
-| YuNet | `face_detection_yunet_2023mar.onnx` (233 KB) | `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4` | a confirmar | URL e hash confirmados em 2026-12-09 |
+| FaRL ViT-B/16 | `FaRL-Base-Patch16-LAIONFace20M-ep16.pth` (652 MB) | `67b4d6bcad0cd4bdaa302741e05e92eb82ecb334ef92446555b3abd3e3cd3862` | MIT (repositório FacePerceiver/FaRL) | URL e hash confirmados em 2026-12-09 |
+| CLIP ViT-B/16 | `clip-vit-b16-openai.open_clip_pytorch_model.bin` (599 MB) | `52bdba61c0cb19e034fc891b15e6f15291d4c06dcceae69b772776c7bc9f8b35` | MIT (repositório openai/CLIP) | URL e hash confirmados em 2026-12-09 |
+| YuNet | `face_detection_yunet_2023mar.onnx` (233 KB) | `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4` | MIT (models/face_detection_yunet/LICENSE do OpenCV Zoo) | URL e hash confirmados em 2026-12-09 |
 
 ## Estrutura do volume
 

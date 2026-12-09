@@ -28,5 +28,6 @@ As tarefas T01–T08 rodam só com dados de exemplo gerados nos testes. A T09 pr
 - [x] **T08 — EDA.** Escrever `eda/figures.py`, o comando `python -m limiar.eda` e `notebooks/01_eda.ipynb`.
   *Pronto quando:* CA8 passa e as figuras não contêm imagens de rosto.
 
-- [ ] **T09 — Dados reais.** Com os arquivos em `data/raw/`: rodar o bootstrap e a EDA, confirmar os hashes em `sources.json` e `data/README.md` e registrar as contagens e os descartes.
+- [x] **T09 — Dados reais.** Com os arquivos em `data/raw/`: rodar o bootstrap e a EDA, confirmar os hashes em `sources.json` e `data/README.md` e registrar as contagens e os descartes.
   *Pronto quando:* CA9 está cumprido.
+  *Resultado (2026-12-09):* UTKFace com 23.703 válidas de 23.708; 5 descartes por `nome_invalido` (os 3 conhecidos sem etnia, mais `55_0_0_20170116232725357jpg.chip.jpg` e `24_0_1_20170116220224657 .jpg.chip.jpg`, com erro de digitação). Splits: train 16.593, val 2.370, test 2.369, stream 2.371. FG-NET com 998 de 1.002 imagens e as 82 pessoas; 4 sem rosto detectado (`038A00`, `042A04`, `048A11` e `082A00`); `face_score` mínimo 0,72, mediana 0,94. Bootstrap em 15 s. Hashes em `sources.json` e `data/README.md`.
