@@ -88,3 +88,41 @@ def clean_db(pg_url):
             " raw.rejected_message, raw.device CASCADE"
         )
     return pg_url
+
+
+MQTT_IMAGE = "eclipse-mosquitto:2.1.4-alpine"  # a mesma do docker-compose.yml
+
+
+@pytest.fixture()
+def mqtt_broker(tmp_path):
+    """Mosquitto descartável com persistência e acesso anônimo, numa porta livre. Marca: db.
+
+    Devolve (host, porta).
+    """
+    if shutil.which("docker") is None:
+        pytest.skip("Docker indisponível")
+    conf = tmp_path / "mosquitto.conf"
+    conf.write_text("listener 1883\nallow_anonymous true\npersistence true\npersistence_location /mosquitto/data/\n")
+    name = f"limiar-test-mqtt-{uuid.uuid4().hex[:8]}"
+    port = _free_port()
+    subprocess.run(
+        ["docker", "run", "-d", "--rm", "--name", name, "-p", f"127.0.0.1:{port}:1883",
+         "-v", f"{conf}:/mosquitto/config/mosquitto.conf:ro", MQTT_IMAGE],
+        check=True, capture_output=True,
+    )
+
+    def wait_ready():
+        deadline = time.time() + 30
+        while time.time() < deadline:
+            ok = subprocess.run(["docker", "exec", name, "mosquitto_sub", "-h", "localhost",
+                                 "-t", "$SYS/broker/uptime", "-C", "1", "-W", "2"], capture_output=True)
+            if ok.returncode == 0:
+                return
+            time.sleep(0.3)
+        pytest.fail("Mosquitto de teste não ficou pronto")
+
+    try:
+        wait_ready()
+        yield "127.0.0.1", port
+    finally:
+        subprocess.run(["docker", "rm", "-f", name], capture_output=True)

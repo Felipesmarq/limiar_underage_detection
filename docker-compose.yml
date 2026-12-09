@@ -125,6 +125,36 @@ services:
     mem_limit: 512m
     networks: [limiar]
 
+  # Ingestor MQTT -> Postgres (spec 006; spec 010, T11). Só grava em raw.*; nunca recebe imagens.
+  ingestor:
+    build:
+      context: .
+      dockerfile: ingestor/Dockerfile
+    image: limiar/ingestor:0.1.0
+    restart: unless-stopped
+    environment:
+      LIMIAR_MQTT_HOST: mosquitto
+      LIMIAR_MQTT_PORT: "1883"
+      LIMIAR_DATABASE_URL: postgresql://${LIMIAR_PG_USER:-limiar}:${LIMIAR_PG_PASSWORD:-limiar-dev}@postgres:5432/limiar
+      LIMIAR_CONTRACTS_DIR: /contracts/mqtt
+    volumes:
+      - ./contracts/mqtt:/contracts/mqtt:ro
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      # O ingestor toca /tmp/ingestor.alive a cada 10 s enquanto está conectado ao broker e ao banco.
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/ingestor.alive') < 60 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 1s
+    mem_limit: 256m
+    networks: [limiar]
+
 networks:
   limiar:
     driver: bridge

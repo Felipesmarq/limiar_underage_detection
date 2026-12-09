@@ -24,6 +24,9 @@ dependencies = [
     "matplotlib==3.11.2",
     "optuna==5.1.0",
     "threadpoolctl==3.8.0",
+    "paho-mqtt==2.2.0",
+    "jsonschema==4.26.0",
+    "rfc3339-validator==0.1.4",
 ]
 
 [project.optional-dependencies]

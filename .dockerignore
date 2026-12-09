@@ -1,0 +1,8 @@
+# Lista de permissões: o contexto de build é a raiz do repositório, que tem data/ (pesos e
+# datasets, mais de 1 GB) e .venv. Só entra o que alguma imagem copia.
+*
+!ingestor/requirements.txt
+!src/limiar/__init__.py
+!src/limiar/settings.py
+!src/limiar/ingestor/
+**/__pycache__

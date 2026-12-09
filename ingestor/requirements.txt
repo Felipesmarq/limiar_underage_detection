@@ -1,0 +1,5 @@
+# Dependências do ingestor (spec 006). Mesmas versões do pyproject.toml; sem PyTorch (CA7).
+paho-mqtt==2.2.0
+jsonschema==4.26.0
+rfc3339-validator==0.1.4
+psycopg[binary]==3.3.10

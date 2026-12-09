@@ -40,7 +40,7 @@ Ordem de execução de cima para baixo. Cada tarefa é pequena o bastante para u
 
 Cada spec de 005 a 009 inclui, no seu `tasks.md`, uma tarefa "entrar no compose" que segue as regras R1–R10 da spec 010, usa o `mem_limit` do plan 010, seção 5, e acrescenta seus critérios ao script de fumaça.
 
-- [ ] **T11 — `ingestor` no compose** (spec 006)
+- [x] **T11 — `ingestor` no compose** (spec 006)
 - [ ] **T12 — `api` no compose** (spec 008)
 - [ ] **T13 — `airflow` no compose** (spec 007), com DAGs despausadas na criação e `bootstrap_dataset` em `@once` (ADR 0007)
 - [ ] **T14 — `edge-sim` no compose** (spec 005)
