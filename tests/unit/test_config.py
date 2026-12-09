@@ -21,7 +21,10 @@ def test_configs_match_spec_table():
     for name, expected in R13.items():
         c = CONFIGS[name]
         assert (c.experiment, c.backbone, c.trunk, c.heads, c.resample, c.gap, c.head_loss) == expected, name
-        assert (c.hidden, c.lr, c.batch_size, c.max_epochs, c.patience, c.weight_decay) == (256, 1e-3, 256, 100, 10, 0.0)
+        # ADR 0012: valores do código dos autores
+        assert (c.hidden, c.lr, c.batch_size, c.max_epochs, c.patience, c.weight_decay, c.sampling_epsilon) == (
+            256, 1e-4, 100, 20, 50, 0.0, 10.0
+        )
 
 
 def test_experiments_group_configs():

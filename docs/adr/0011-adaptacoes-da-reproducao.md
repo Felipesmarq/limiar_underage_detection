@@ -1,6 +1,6 @@
 # 0011 — Adaptações da reprodução do paper
 
-Status: aceita · Data: 2026-12-02 · Relacionado: docs/paper/metodo.md, specs/004, constituição Art. 4, 5 e 8
+Status: aceita; **substituída em parte pelo [ADR 0012](0012-hiperparametros-do-codigo-dos-autores.md)** (linhas "Otimização" e "Faixas da Eq. 7") · Data: 2026-12-02 · Relacionado: docs/paper/metodo.md, specs/004, constituição Art. 4, 5 e 8
 
 ## Contexto
 

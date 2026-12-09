@@ -104,6 +104,7 @@ def run_seed(cfg: ExperimentConfig, data: EmbeddingSet) -> SeedOutcome:
             "train.best_epoch": result.best_epoch,
             "train.epochs_run": result.epochs_run,
             "train.best_val_loss": result.best_val_loss,
+            "train.best_val_error": result.best_val_error,
             "train.seconds": train_seconds,
         }
         with tempfile.TemporaryDirectory() as tmp:

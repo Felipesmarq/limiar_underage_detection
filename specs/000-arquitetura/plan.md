@@ -150,7 +150,8 @@ Registrados em `docs/adr/` (índice em `docs/adr/README.md`).
 8. `0008` — Teste externo e LOPO no FG-NET são protocolos separados. *aceita*
 9. `0009` — Filtro por champion e falhas por evento no batch_inference. *aceita*
 10. `0010` — Migrações do banco com executor próprio em shell. *aceita*
-11. `0011` — Adaptações da reprodução do paper. *aceita*
+11. `0011` — Adaptações da reprodução do paper. *aceita (em parte substituída pela 0012)*
+12. `0012` — Hiperparâmetros de treino tirados do código dos autores. *aceita*
 
 ## 9. Pendências
 

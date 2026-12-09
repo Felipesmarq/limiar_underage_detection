@@ -7,6 +7,7 @@ Este documento é um resumo técnico **com paráfrase**, feito para guiar a repr
 - **[V]** lido no texto do paper;
 - **[R]** lido no README do código;
 - **[I]** inferido por nós;
+- **[C]** lido no código dos autores (`gitlab.com/gvis-lab/MultiAge`, branch `main`: a configuração `facebase/configs/model_F/…relgap0.1659.yaml` e `lib/`), consultado em 2026-12-09;
 - **[—]** não informado pelo paper nem pelo código consultado.
 
 ## 1. Arquitetura
@@ -30,16 +31,21 @@ Este documento é um resumo técnico **com paráfrase**, feito para guiar a repr
 
 | Item | O que o paper faz | Fonte |
 |---|---|---|
-| Classe positiva | **Menor de T anos** é a classe 1 | Eq. 8 [V]. A legenda da Fig. 7 fala em "probabilidade de maior de idade = 0,5", o que contradiz. Seguimos a Eq. 8 [I] |
+| Classe positiva | **Menor de T anos** é a classe 1 | Eq. 8 [V]. O código usa "maior de T" (`over18`, alvo `idade >= T`) [C], que é o complemento: com BCE, a decisão é a mesma. Seguimos a Eq. 8 e o contrato da API |
 | Loss das cabeças | **Modelos finais: BCE** (focal com γ = 0 e α = 1). A focal com γ = 2 e o α da Eq. 6 foram testados e **não ajudaram** | §4.2, §5.3.1, §5.3.2, Tab. 7 [V] |
 | α da Eq. 6 (só na ablação) | α = √(N_maioria / N_minoria) para a classe minoritária | Eq. 6 [V] |
-| Amostragem balanceada por idade | 12 faixas com fronteiras em 4, 8, 12, 16, 20, 24, 28, 32, 36, 42 e 50. Cada imagem é sorteada com probabilidade ∝ 1 / (tamanho da sua faixa), então todas as faixas pesam igual | §4.2, Eq. 7 [V] |
+| Amostragem balanceada por idade | 12 faixas com fronteiras em 4, 8, 12, 16, 20, 24, 28, 32, 36, 42 e 50. Cada imagem é sorteada com probabilidade ∝ 1 / (tamanho da sua faixa), então todas as faixas pesam igual | §4.2, Eq. 7 [V]. No código, o peso é 1/(n + 10), a última faixa vai até 110, e o `WeightedRandomSampler` sorteia N amostras por época, com reposição [C] |
 | Reamostragem × α | Reamostragem sozinha é melhor que reamostragem + α | §5.3.2 [V] |
 | Age gap fixo | Para a cabeça T, idades em [T − G, T + G) saem **da loss daquela cabeça** (continuam treinando o tronco e as outras cabeças). G ∈ {1, 2, 3} testados | Eq. 8, Tab. 7 [V] |
 | **Age gap relativo (modelo F)** | 12: [−2, +2]; 15: [−2, +3]; 18: [−3, +3]; 21: [−3, +4] | Eq. 9 [V]. Se os limites são abertos ou fechados não está claro |
 | Gap na avaliação | Descrito só para a loss de treino | [—]; ver ADR 0011 |
-| Peso entre a loss de idade e as das cabeças | — | [—] |
-| Otimizador, taxa de aprendizado, batch, épocas, weight decay, early stopping, seed | — (o arquivo de configuração do repositório não estava acessível) | [—] |
+| Peso entre a loss de idade e as das cabeças | 1 para todas | [C] |
+| Regra exata do gap relativo | A idade inteira *a* fica fora da cabeça T quando \|ln((a + 0,5)/T)\| < 0,1659 | [C] (`compute_weights_rel`). Dá os intervalos da tabela acima |
+| Otimizador | Adam, lr 1e-4, betas (0,9; 0,999), eps 1e-8 | [C] |
+| Batch, épocas | 100; 20 épocas, com paciência 50 (que não dispara em 20 épocas) | [C] |
+| Seleção da melhor época | Menor erro de validação: MAE da idade (decisão pela mediana) + erro 0/1 de cada cabeça, com pesos 1; empate fica com a época mais recente | [C] (`lib/training.py`) |
+| Pré-processamento | `input_extension` 0,05; treino com jitter e espelho horizontal; validação com recorte central | [C] |
+| Weight decay, seed | — | [—] |
 | Dados de treino | AFAD, AgeDB, CLAP2016, MORPH II e UTKFace (o CACD2000 foi retirado nos modelos finais), com limpeza de rótulos. ~303 mil imagens de treino, 60 mil de validação, 109 mil de teste | §3.1, §5.3.1 [V] |
 
 ## 3. Avaliação
@@ -69,7 +75,7 @@ Fonte: Tab. 6 [V]. Valores com * vêm de um resumo da página e não foram confe
 
 1. **Limiar escolhido no teste** (§5.3.2). Escolhemos na validação e aplicamos sem ajuste no teste (constituição Art. 4, ADR 0006). O nosso recall no teste pode ficar abaixo de 0,99, e isso é resultado, não defeito.
 2. **Ambiguidade da classe positiva** (Eq. 8 × Fig. 7). Fixamos p_T = P(idade < T), igual ao contrato da API.
-3. **Hiperparâmetros não publicados.** Fixamos e publicamos os nossos (ADR 0011).
+3. **Hiperparâmetros não publicados no paper.** Tiramos do código dos autores (ADR 0012) e publicamos na spec 004.
 
 ## Fontes
 

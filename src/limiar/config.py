@@ -49,11 +49,14 @@ class ExperimentConfig:
     gap: GapMode = "relative"
     head_loss: HeadLoss = "bce"
     focal_gamma: float = 2.0
-    lr: float = 1e-3
-    batch_size: int = 256
-    max_epochs: int = 100
-    patience: int = 10
+    # Otimização do código dos autores (ADR 0012): Adam lr 1e-4, batch 100, 20 épocas,
+    # melhor época pelo erro de validação; paciência 50 (não dispara em 20 épocas).
+    lr: float = 1e-4
+    batch_size: int = 100
+    max_epochs: int = 20
+    patience: int = 50
     weight_decay: float = 0.0
+    sampling_epsilon: float = 10.0  # peso da faixa = 1/(n + ε), age_equalized_weights dos autores
     seed: int = 42
 
     def __post_init__(self) -> None:

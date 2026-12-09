@@ -58,3 +58,13 @@ def test_age_target_is_clamped_to_101():
     loss = MultiAgeLoss(CONFIGS["m0"])
     parts = loss(torch.randn(2, 102), torch.zeros(2, 0), torch.tensor([110, 5]))
     assert torch.isfinite(parts.total)
+
+
+@pytest.mark.parametrize("T", sorted(RELATIVE_GAP))
+def test_gap_table_equals_authors_formula(T):
+    """ADR 0012: o código dos autores exclui a idade a quando |ln((a + 0,5)/T)| < 0,1659."""
+    import math
+
+    ages = torch.arange(0, 102)
+    authors = torch.tensor([abs(math.log((a + 0.5) / T)) - 0.1659 > 0 for a in range(102)])
+    assert torch.equal(gap_mask(ages, T, RELATIVE_GAP[T]), authors)

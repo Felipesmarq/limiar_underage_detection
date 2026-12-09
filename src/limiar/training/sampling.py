@@ -1,4 +1,4 @@
-"""Amostragem balanceada por idade (Eq. 7 do paper; spec 004, R7)."""
+"""Amostragem balanceada por idade (Eq. 7 do paper; spec 004, R7; ADR 0012)."""
 
 from __future__ import annotations
 
@@ -13,11 +13,15 @@ def age_bins(ages: np.ndarray) -> np.ndarray:
     return np.digitize(np.asarray(ages), AGE_BIN_EDGES)
 
 
-def balanced_weights(ages: np.ndarray) -> np.ndarray:
-    """P(i) proporcional a 1 / (tamanho da faixa de i). Todas as faixas presentes pesam igual."""
+def balanced_weights(ages: np.ndarray, epsilon: float = 0.0) -> np.ndarray:
+    """P(i) proporcional a 1 / (tamanho da faixa de i + ε).
+
+    Com ε = 0, todas as faixas presentes pesam igual (Eq. 7). O código dos autores usa
+    ε = 10 (`age_equalized_weights`), que suaviza o peso das faixas muito pequenas.
+    """
     bins = age_bins(ages)
     counts = np.bincount(bins, minlength=N_AGE_BINS)
-    w = 1.0 / counts[bins]
+    w = 1.0 / (counts[bins] + epsilon)
     return w / w.sum()
 
 

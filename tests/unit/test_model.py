@@ -34,3 +34,12 @@ def test_age_only_model_gives_cumulative_monotone_probabilities():
     p = predict(MultiAgeNet(heads=()), np.random.randn(20, 512).astype(np.float32), heads=(12, 15, 18, 21))
     stacked = np.stack([p.minor_prob[T] for T in (12, 15, 18, 21)])
     assert (np.diff(stacked, axis=0) >= 0).all() and stacked.max() <= 1 + 1e-6
+
+
+def test_median_age():
+    from limiar.models.multitask import median_age
+
+    logits = torch.full((2, N_AGE_CLASSES), -1e4)
+    logits[0, [10, 11, 50]] = 0  # 1/3 em cada: mediana 11
+    logits[1, 30] = 0
+    torch.testing.assert_close(median_age(logits), torch.tensor([11.0, 30.0]))

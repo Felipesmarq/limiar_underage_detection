@@ -71,6 +71,13 @@ def expected_age(age_logits: torch.Tensor) -> torch.Tensor:
     return torch.softmax(age_logits, dim=1) @ _AGES.to(age_logits.device)
 
 
+def median_age(age_logits: torch.Tensor) -> torch.Tensor:
+    """Mediana da distribuição prevista: a decisão ótima para o custo |a - â|, que o código
+    dos autores usa no erro de validação (ADR 0012)."""
+    cdf = torch.cumsum(torch.softmax(age_logits, dim=1), dim=1)
+    return (cdf < 0.5).sum(dim=1).float()
+
+
 @dataclass(frozen=True)
 class Predictions:
     predicted_age: np.ndarray  # (n,)

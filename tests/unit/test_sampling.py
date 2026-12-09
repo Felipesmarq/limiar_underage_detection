@@ -23,3 +23,11 @@ def test_same_seed_same_sequence():
     b = epoch_indices(100, np.random.default_rng(42), w)
     assert (a == b).all()
     assert sorted(epoch_indices(10, np.random.default_rng(0))) == list(range(10))
+
+
+def test_epsilon_smoothing_like_the_authors():
+    ages = np.array([1] * 2 + [30] * 98)
+    w0 = balanced_weights(ages)
+    w10 = balanced_weights(ages, epsilon=10)
+    assert np.isclose(w0[:2].sum(), 0.5)  # ε = 0: faixas pesam igual
+    assert np.isclose(w10[:2].sum(), (2 / 12) / (2 / 12 + 98 / 108))  # ε = 10: 1/(n + 10)
