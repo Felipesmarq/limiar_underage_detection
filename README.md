@@ -11,7 +11,7 @@ Projeto individual da disciplina de Aprendizado de Máquina (CESAR School, unida
 Cada componente segue spec → plan → tasks → código (constituição, Art. 9).
 
 - **Spec 004 (reprodução do paper):** núcleo implementado e testado com embeddings sintéticos (tarefas T01–T10). Falta rodar com os embeddings reais, que dependem das specs 001 e 002.
-- **Spec 010 (compose):** especificada; Fase A em implementação.
+- **Spec 010 (compose):** Fase A pronta (Postgres, migrações, Mosquitto e MLflow), verificada pelo `scripts/smoke/010_fase_a.sh`. A Fase B entra junto com as specs 005–009.
 
 ## Desenvolvimento local (sem Docker)
 

@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "limiar"
+version = "0.1.0"
+description = "Detecção de menoridade por estimativa facial de idade (releitura de Gaul et al., 2025) com pipeline de MLOps em CPU"
+requires-python = "==3.11.*"
+# Versões fixadas na data de implementação (constituição, Art. 7.1). Consultadas em 2026-12-02.
+# O PyTorch é a variante CPU (Art. 7.2). Instale-o ANTES do pacote, pelo índice CPU:
+#   uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
+dependencies = [
+    "torch==2.15.0",
+    "numpy==2.4.6",
+    "pandas==3.1.2",
+    "scikit-learn==1.9.1",
+    "mlflow==3.18.0",
+    "matplotlib==3.11.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: testes que treinam modelos (integração)",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning:mlflow.*",
+    "ignore::FutureWarning:mlflow.*",
+    "ignore::UserWarning:mlflow.*",
+]
