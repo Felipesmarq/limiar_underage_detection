@@ -44,3 +44,22 @@ def test_unknown_names_rejected():
         build_pipeline("idade", "svm")
     with pytest.raises(ValueError):
         build_pipeline("altura", "linear")
+
+
+@pytest.mark.parametrize("task", TASKS)
+@pytest.mark.parametrize("family", FAMILIES)
+def test_every_family_can_be_saved_by_mlflow(task, family, small_data, tmp_path):
+    """O modelo final pode ser qualquer família: todas precisam passar pelo skops do MLflow."""
+    import mlflow.sklearn
+
+    from limiar.classic.run import trusted_types
+
+    tr = small_data.subset("train")
+    y = tr.age.astype(float) if task == "idade" else (tr.age < 18).astype(int)
+    small = {"n_estimators": 5} if family in ("floresta", "adaboost") else {}
+    if family == "mlp":
+        small = {"layers": "128"}
+    pipe = build_pipeline(task, family, {**small, "pca": 32}).fit(tr.X[:200], y[:200])
+    mlflow.sklearn.save_model(pipe, str(tmp_path / "m"), skops_trusted_types=trusted_types(pipe))
+    loaded = mlflow.sklearn.load_model(str(tmp_path / "m"))
+    np.testing.assert_allclose(loaded.predict(tr.X[:5]), pipe.predict(tr.X[:5]))

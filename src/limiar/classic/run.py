@@ -22,7 +22,7 @@ import mlflow
 import mlflow.sklearn
 
 import limiar
-from limiar.classic.models import BASELINE, FAMILIES, MINOR_THRESHOLD, TASKS, ClampedPCA
+from limiar.classic.models import BASELINE, FAMILIES, MINOR_THRESHOLD, TASKS
 from limiar.classic.report import write_report
 from limiar.classic.search import SearchResult, best_of, grid_search_knn, optuna_search
 from limiar.classic.selection import Candidate, select_for_optimization
@@ -90,9 +90,27 @@ def _log_holdout(ctx: Context, task: str, ho: HoldoutResult, extra_metrics: dict
     mlflow.sklearn.log_model(
         ho.pipe,
         name="model",
-        skops_trusted_types=[f"{ClampedPCA.__module__}.{ClampedPCA.__qualname__}"],
+        skops_trusted_types=trusted_types(ho.pipe),
         code_paths=[str(Path(limiar.__file__).parent)],
     )
+
+
+TRUSTED_PREFIXES = ("sklearn.", "numpy.", "limiar.")
+
+
+def trusted_types(pipe) -> list[str]:
+    """Tipos que o skops (serializador do MLflow 3.18) pede para declarar como confiáveis.
+
+    Só aceita tipos do scikit-learn, do NumPy e do próprio pacote (por exemplo, o
+    `AdamOptimizer` do MLP e o `ClampedPCA`). Qualquer outro tipo é erro.
+    """
+    import skops.io as sio
+
+    untrusted = sio.get_untrusted_types(data=sio.dumps(pipe))
+    foreign = [t for t in untrusted if not t.startswith(TRUSTED_PREFIXES)]
+    if foreign:
+        raise TypeError(f"tipos fora do scikit-learn/NumPy/limiar no modelo: {foreign}")
+    return list(untrusted)
 
 
 def exp01_baseline(ctx: Context) -> None:
