@@ -21,9 +21,9 @@ Enquanto um hash estiver `null` ("a confirmar"), o primeiro download é aceito e
 
 | Modelo | Arquivo | SHA-256 | Licença | Status |
 |---|---|---|---|---|
-| FaRL ViT-B/16 | `FaRL-Base-Patch16-LAIONFace20M-ep16.pth` | a confirmar | a confirmar | URL a confirmar |
-| CLIP ViT-B/16 | `clip-vit-b16-openai.open_clip_pytorch_model.bin` | a confirmar | a confirmar | |
-| YuNet | `face_detection_yunet_2023mar.onnx` | a confirmar | a confirmar | URL a confirmar |
+| FaRL ViT-B/16 | `FaRL-Base-Patch16-LAIONFace20M-ep16.pth` (652 MB) | `67b4d6bcad0cd4bdaa302741e05e92eb82ecb334ef92446555b3abd3e3cd3862` | a confirmar | URL e hash confirmados em 2026-12-09 |
+| CLIP ViT-B/16 | `clip-vit-b16-openai.open_clip_pytorch_model.bin` (599 MB) | `52bdba61c0cb19e034fc891b15e6f15291d4c06dcceae69b772776c7bc9f8b35` | a confirmar | URL e hash confirmados em 2026-12-09 |
+| YuNet | `face_detection_yunet_2023mar.onnx` (233 KB) | `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4` | a confirmar | URL e hash confirmados em 2026-12-09 |
 
 ## Estrutura do volume
 

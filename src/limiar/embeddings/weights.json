@@ -3,17 +3,17 @@
   "farl-vit-b16": {
     "file": "FaRL-Base-Patch16-LAIONFace20M-ep16.pth",
     "url": "https://github.com/FacePerceiver/FaRL/releases/download/pretrained_weights/FaRL-Base-Patch16-LAIONFace20M-ep16.pth",
-    "sha256": null,
+    "sha256": "67b4d6bcad0cd4bdaa302741e05e92eb82ecb334ef92446555b3abd3e3cd3862",
     "state_dict_key": "state_dict",
-    "status": "a confirmar: URL (release do repositório oficial do FaRL), SHA-256 e licença",
+    "status": "URL e SHA-256 confirmados em 2026-12-09 (652.165.542 bytes; carrega com weights_only=True; a cabeça de masked image modeling em visual.* é descartada). Licença a confirmar.",
     "origem": "FaRL (Zheng et al., CVPR 2022), pré-treinado no LAION-Face 20M por 16 épocas; o mesmo checkpoint do paper (docs/paper/metodo.md)"
   },
   "clip-vit-b16": {
     "file": "clip-vit-b16-openai.open_clip_pytorch_model.bin",
     "url": "https://huggingface.co/timm/vit_base_patch16_clip_224.openai/resolve/main/open_clip_pytorch_model.bin",
-    "sha256": null,
+    "sha256": "52bdba61c0cb19e034fc891b15e6f15291d4c06dcceae69b772776c7bc9f8b35",
     "state_dict_key": null,
-    "status": "a confirmar: SHA-256 e licença (repositório timm/vit_base_patch16_clip_224.openai, o mesmo que o open_clip 4.3.0 usa para pretrained='openai')",
+    "status": "URL e SHA-256 confirmados em 2026-12-09 (598.599.478 bytes; embeddings idênticos aos do open_clip 'ViT-B-16-quickgelu' com o mesmo arquivo). Licença a confirmar.",
     "origem": "CLIP ViT-B/16 da OpenAI (Radford et al., 2021), convertido para o formato do open_clip"
   }
 }

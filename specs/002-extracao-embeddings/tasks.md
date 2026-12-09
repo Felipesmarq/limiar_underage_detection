@@ -16,9 +16,11 @@ Spec: [`spec.md`](spec.md) · Plano: [`plan.md`](plan.md)
 
 - [ ] **T05 — Confirmar pesos.** Baixar os pesos reais, conferir a origem e a licença, e levar os SHA-256 observados para o `weights.json` e o `data/README.md`.
   *Pronto quando:* o manifesto não tem mais nenhum "a confirmar".
+  *Andamento (2026-12-09):* pesos baixados das URLs do manifesto, SHA-256 registrados. O FaRL carrega depois de descartar a cabeça de masked image modeling do pré-treino (`encoder.PRETRAINING_ONLY_PREFIXES`); o CLIP dá embeddings idênticos aos do open_clip oficial. Faltam as licenças.
 
 - [ ] **T06 — Medir.** Rodar `--benchmark 500` com o FaRL real sobre o UTKFace (depende da 001 com dados reais) e registrar imagens/s e o tempo projetado no plan 000, seção 3.
   *Pronto quando:* o CA9 está registrado.
+  *Medição preliminar (2026-12-09, sem o UTKFace, imagens 200×200 de ruído):* i5-1335U com o perfil de energia `power-saver`: 1,4 imagem/s com 4 threads e 2,1 com 8 (só o forward do ViT: 2,1 imagens/s). Projeção: ~3 a 4 h por backbone para ~21,5 mil imagens. Pico de RAM do processo com o FaRL carregado: ~1,4 GB. Repetir com o perfil `balanced`/`performance` e com o UTKFace real.
 
 - [ ] **T07 — Extração completa.** Rodar a extração dos dois backbones sobre o bootstrap real.
   *Pronto quando:* toda amostra fora do split `stream` tem embedding FaRL e CLIP com o hash atual.

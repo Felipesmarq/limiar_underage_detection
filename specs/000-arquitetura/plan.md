@@ -160,4 +160,4 @@ Registrados em `docs/adr/` (índice em `docs/adr/README.md`).
 - [x] Aceitar o ADR 0011 (adaptações da reprodução do paper), proposto na spec 004 (aceito em 2026-12-02).
 - [ ] Medir a RAM real do compose: a máquina de desenvolvimento tem 14 GB, não os 16 GB da referência. Fase A medida (~420 MiB, seção 3); falta o pico da Fase B (spec 010, T16).
 - [ ] Escolher e registrar a cópia pública do FG-NET em `data/README.md`.
-- [ ] Medir o tempo real de extração de embeddings em um lote de 500 imagens antes de rodar tudo.
+- [ ] Medir o tempo real de extração de embeddings em um lote de 500 imagens antes de rodar tudo. *Preliminar (2026-12-09, spec 002 T06): 1,4–2,1 imagens/s no i5-1335U em `power-saver`, ~3–4 h por backbone; repetir com o UTKFace real e o perfil de energia `performance`.*

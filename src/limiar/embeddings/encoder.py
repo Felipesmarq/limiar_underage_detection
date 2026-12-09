@@ -47,12 +47,22 @@ def visual_state_dict(checkpoint: dict, state_dict_key: str | None) -> dict[str,
     return out
 
 
+# O checkpoint do FaRL traz, dentro de `visual.*`, a cabeça de masked image modeling usada
+# só no pré-treino. Ela não faz parte do encoder de imagem e é descartada; qualquer outra
+# chave inesperada, ou chave da torre que falte, continua sendo erro.
+PRETRAINING_ONLY_PREFIXES = ("mask_token", "lm_transformer.", "ln_lm.", "lm_head.")
+
+
+def drop_pretraining_keys(sd: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+    return {k: v for k, v in sd.items() if not k.startswith(PRETRAINING_ONLY_PREFIXES)}
+
+
 def load_vision_tower(
     weights_path: Path, state_dict_key: str | None, cfg: CLIPVisionCfg = VIT_B16
 ) -> nn.Module:
     checkpoint = torch.load(weights_path, map_location="cpu", weights_only=True)
     tower = build_vision_tower(cfg)
-    tower.load_state_dict(visual_state_dict(checkpoint, state_dict_key), strict=True)
+    tower.load_state_dict(drop_pretraining_keys(visual_state_dict(checkpoint, state_dict_key)), strict=True)
     return tower
 
 

@@ -42,13 +42,13 @@ def sha256_file(path: Path, chunk: int = 1 << 20) -> str:
     return h.hexdigest()
 
 
-def verify(path: Path, expected: str | None, nome: str) -> SourceCheck:
+def verify(path: Path, expected: str | None, nome: str, display_name: str | None = None) -> SourceCheck:
     observed = sha256_file(path)
     if expected is None:
         log.warning(
             "%s: SHA-256 ainda não confirmado em sources.json. Observado: %s. "
             "Confira a origem e registre o hash em sources.json e data/README.md.",
-            path.name, observed,
+            display_name or path.name, observed,
         )
         return SourceCheck(nome, str(path), None, observed, verificado=False)
     if observed != expected.lower():
@@ -85,10 +85,11 @@ def ensure_model(models_dir: Path, nome: str, spec: dict) -> tuple[Path, SourceC
                 shutil.copyfileobj(resp, tmp)
         tmp_path = Path(tmp.name)
         try:
-            check = verify(tmp_path, spec.get("sha256"), nome)
+            check = verify(tmp_path, spec.get("sha256"), nome, display_name=spec["arquivo"])
         except SourceError:
             tmp_path.unlink(missing_ok=True)
             raise
+        tmp_path.chmod(0o644)  # o NamedTemporaryFile nasce 0600; containers com outro UID precisam ler
         tmp_path.replace(target)
         return target, SourceCheck(nome, str(target), check.sha256_esperado, check.sha256_observado, check.verificado)
     return target, verify(target, spec.get("sha256"), nome)

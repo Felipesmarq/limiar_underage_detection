@@ -100,3 +100,18 @@ def test_load_encoder_end_to_end_with_file_url(tmp_path):
 def test_unknown_backbone():
     with pytest.raises(ValueError):
         load_encoder("resnet50")
+
+
+def test_farl_pretraining_keys_are_dropped_but_unknown_keys_still_fail(tmp_path):
+    """O checkpoint do FaRL traz a cabeça de masked image modeling em visual.*; só ela é descartada."""
+    import pytest
+
+    from limiar.embeddings.encoder import load_vision_tower
+
+    sd = {f"visual.{k}": v for k, v in tiny_tower().state_dict().items()}
+    extras = {"visual.mask_token": torch.zeros(64), "visual.lm_head.weight": torch.zeros(3, 64), "visual.ln_lm.bias": torch.zeros(64)}
+    torch.save({"state_dict": {**sd, **extras}}, tmp_path / "farl.pth")
+    load_vision_tower(tmp_path / "farl.pth", "state_dict", TINY)  # não levanta
+    torch.save({"state_dict": {**sd, "visual.outra_coisa": torch.zeros(1)}}, tmp_path / "ruim.pth")
+    with pytest.raises(RuntimeError, match="outra_coisa"):
+        load_vision_tower(tmp_path / "ruim.pth", "state_dict", TINY)
