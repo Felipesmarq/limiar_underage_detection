@@ -12,14 +12,34 @@ Nenhum arquivo desta pasta, além deste README, entra no git (constituição, Ar
 
 ## Pesos de modelos
 
-| Modelo | Uso | Origem | Licença | Status |
+Baixados automaticamente para `data/models/`, com SHA-256 conferido (ADR 0007). URLs e hashes versionados em:
+
+- **FaRL ViT-B/16** (`FaRL-Base-Patch16-LAIONFace20M-ep16`, o mesmo do paper) e **CLIP ViT-B/16** (OpenAI): `src/limiar/embeddings/weights.json` (spec 002).
+- **YuNet** (detector de rosto do FG-NET): `src/limiar/bootstrap/sources.json` (spec 001).
+
+Enquanto um hash estiver `null` ("a confirmar"), o primeiro download é aceito e o hash observado fica registrado (FaRL/CLIP: `data/models/<arquivo>.sha256`; YuNet: `data/processed/bootstrap_report.json`). Depois de conferir a origem, copie o hash para o JSON correspondente e para esta tabela.
+
+| Modelo | Arquivo | SHA-256 | Licença | Status |
 |---|---|---|---|---|
-| FaRL ViT-B/16 (`FaRL-Base-Patch16-LAIONFace20M-ep16`, o mesmo do paper) | Backbone principal | Repositório oficial do FaRL | **A confirmar** | Registrar arquivo e SHA-256 |
-| CLIP ViT-B/16 | Backbone da contribuição b) | Repositório oficial do CLIP (OpenAI) | **A confirmar** | Registrar arquivo e SHA-256 |
-| YuNet | Detecção e recorte de rosto | OpenCV Zoo | **A confirmar** | Registrar arquivo e SHA-256 |
+| FaRL ViT-B/16 | `FaRL-Base-Patch16-LAIONFace20M-ep16.pth` | a confirmar | a confirmar | URL a confirmar |
+| CLIP ViT-B/16 | `clip-vit-b16-openai.open_clip_pytorch_model.bin` | a confirmar | a confirmar | |
+| YuNet | `face_detection_yunet_2023mar.onnx` | a confirmar | a confirmar | URL a confirmar |
 
-Para cada linha, quando a origem for definida: URL, data do download, nome do arquivo e SHA-256. O modo de obtenção dos arquivos está em discussão no ADR `0007`.
+## Estrutura do volume
 
-## Estrutura esperada (dentro do volume)
+Definida na spec `001-dataset-bootstrap-eda` (plan, seção 2):
 
-A definir na spec `001-dataset-bootstrap-eda`.
+```
+data/
+├── raw/            # você coloca aqui, antes do primeiro `docker compose up` (ADR 0007)
+│   ├── UTKFace.tar.gz   (ou a pasta UTKFace/)
+│   └── FGNET.zip        (ou a pasta FGNET/)
+├── interim/        # extraído dos compactados (descartável)
+├── processed/
+│   ├── fgnet/           # rostos do FG-NET recortados pelo YuNet
+│   ├── manifest.csv     # uma linha por amostra (= ml.bootstrap_sample)
+│   └── bootstrap_report.json
+└── models/         # pesos baixados: YuNet, FaRL, CLIP
+```
+
+Para preparar: `python -m limiar.bootstrap.run` (ou a DAG `bootstrap_dataset`). Os SHA-256 esperados ficam em `src/limiar/bootstrap/sources.json`; enquanto estiverem como `null` ("a confirmar"), o bootstrap avisa e registra o hash observado em `processed/bootstrap_report.json`.

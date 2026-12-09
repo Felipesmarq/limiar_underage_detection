@@ -1,0 +1,21 @@
+{
+  "_comentario": "Fontes do bootstrap (spec 001, R1/R2/R10; ADR 0007). sha256 = null significa 'a confirmar': o bootstrap avisa e registra o hash observado em data/processed/bootstrap_report.json. Depois de confirmado, copie o hash para cá e para data/README.md.",
+  "utkface": {
+    "arquivo": "UTKFace.tar.gz",
+    "pasta": "UTKFace",
+    "sha256": null,
+    "origem": "UTKFace, versão Aligned & Cropped Faces (página oficial do dataset). Uso não comercial em pesquisa."
+  },
+  "fgnet": {
+    "arquivo": "FGNET.zip",
+    "pasta": "FGNET",
+    "sha256": null,
+    "origem": "FG-NET Aging Database (cópia pública a definir; ver data/README.md)."
+  },
+  "yunet": {
+    "arquivo": "face_detection_yunet_2023mar.onnx",
+    "url": "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+    "sha256": null,
+    "origem": "OpenCV Zoo, modelo YuNet (a confirmar URL e licença)."
+  }
+}
