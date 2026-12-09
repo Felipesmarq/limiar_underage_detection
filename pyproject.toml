@@ -22,6 +22,8 @@ dependencies = [
     "scikit-learn==1.9.1",
     "mlflow==3.18.0",
     "matplotlib==3.11.2",
+    "optuna==5.1.0",
+    "threadpoolctl==3.8.0",
 ]
 
 [project.optional-dependencies]

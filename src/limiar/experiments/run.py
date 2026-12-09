@@ -165,10 +165,9 @@ def load_data(backbone: str, synthetic: bool, synthetic_n: int) -> EmbeddingSet:
     if synthetic:
         seed = 0 if backbone == "farl-vit-b16" else 1
         return make_synthetic(n=synthetic_n, seed=seed, n_external=max(200, synthetic_n // 6), backbone=backbone)
-    raise NotImplementedError(
-        "Os embeddings reais chegam com a tarefa T11 da spec 004 (depende das specs 001 e 002). "
-        "Use --synthetic por enquanto."
-    )
+    from limiar.data.embeddings import load_embeddings  # import tardio: só quem usa dados reais precisa do banco
+
+    return load_embeddings(backbone).data
 
 
 def parse_seeds(text: str) -> tuple[int, ...]:

@@ -24,6 +24,7 @@ def tracking(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)  # artefatos do backend sqlite caem em ./mlruns do tmp
     uri = f"sqlite:///{tmp_path / 'mlflow.db'}"
     mlflow.set_tracking_uri(uri)
+    mlflow.set_experiment("testes")  # não herdar o experimento ativo de outro teste (outro banco)
     yield uri
     mlflow.set_tracking_uri(None)
 

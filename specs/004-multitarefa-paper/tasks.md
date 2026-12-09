@@ -38,7 +38,7 @@ As tarefas T01–T10 usam **só dados sintéticos** e podem ser feitas antes da 
 
 ## Bloco 2 — dados reais (precisa de 001 e 002)
 
-- [ ] **T11 — Carregamento real.** `data/embeddings.py` lendo do Postgres, com o cache `.npz` e as checagens de hash e de vazamento (plan, seção 2).
+- [x] **T11 — Carregamento real.** `data/embeddings.py` lendo do Postgres, com o cache `.npz` e as checagens de hash e de vazamento (plan, seção 2).
   *Pronto quando:* carrega os splits do UTKFace e do FG-NET com as contagens esperadas da 001, e aborta se um `sample_id` estiver em dois splits (teste com banco de teste).
 
 - [ ] **T12 — Experimento 04.** Rodar as 6 configurações × 5 seeds no MLflow do compose (Fase A da 010).
