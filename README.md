@@ -8,7 +8,31 @@ Projeto individual da disciplina de Aprendizado de Máquina (CESAR School, unida
 
 ## Status
 
-Fase de especificação. Ainda não há código: pela constituição (Art. 9), cada componente segue spec → plan → tasks → código.
+Cada componente segue spec → plan → tasks → código (constituição, Art. 9).
+
+- **Spec 004 (reprodução do paper):** núcleo implementado e testado com embeddings sintéticos (tarefas T01–T10). Falta rodar com os embeddings reais, que dependem das specs 001 e 002.
+- **Spec 010 (compose):** especificada; Fase A em implementação.
+
+## Desenvolvimento local (sem Docker)
+
+Requer [uv](https://docs.astral.sh/uv/) e Python 3.11.
+
+```bash
+uv venv --python 3.11 .venv
+uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
+uv pip install --python .venv/bin/python -e ".[dev]"
+.venv/bin/pytest -m "not slow"      # testes unitários (~10 s)
+.venv/bin/pytest                    # inclui integração com treino e MLflow (~1,5 min)
+```
+
+Rodar um experimento da spec 004 com dados sintéticos, gravando num MLflow local em SQLite:
+
+```bash
+.venv/bin/python -m limiar.experiments.run --experiment 04-multitarefa --runs m0,F --seeds 42 \
+    --synthetic --tracking-uri sqlite:///$PWD/mlflow-dev.db
+```
+
+Com o compose de pé (spec 010), basta omitir `--tracking-uri`: o padrão é `http://localhost:5000`.
 
 ## Onde está cada coisa
 

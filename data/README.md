@@ -14,7 +14,7 @@ Nenhum arquivo desta pasta, além deste README, entra no git (constituição, Ar
 
 | Modelo | Uso | Origem | Licença | Status |
 |---|---|---|---|---|
-| FaRL ViT-B/16 | Backbone principal | Repositório oficial do FaRL | **A confirmar** | Registrar arquivo e SHA-256 |
+| FaRL ViT-B/16 (`FaRL-Base-Patch16-LAIONFace20M-ep16`, o mesmo do paper) | Backbone principal | Repositório oficial do FaRL | **A confirmar** | Registrar arquivo e SHA-256 |
 | CLIP ViT-B/16 | Backbone da contribuição b) | Repositório oficial do CLIP (OpenAI) | **A confirmar** | Registrar arquivo e SHA-256 |
 | YuNet | Detecção e recorte de rosto | OpenCV Zoo | **A confirmar** | Registrar arquivo e SHA-256 |
 

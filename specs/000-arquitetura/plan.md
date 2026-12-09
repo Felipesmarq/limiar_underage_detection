@@ -88,7 +88,7 @@ Splits do UTKFace (estratificados por faixa etária): **70% treino / 10% valida�
 | k-fold | `StratifiedKFold` (k=5, estratificado por faixa etária) no treino do UTKFace |
 | Leave-One-Out | *Leave-One-Person-Out* no FG-NET (82 pessoas) |
 | Otimização | Optuna (TPE) para os melhores modelos + Grid Search no KNN para comparar estratégias |
-| Reprodução do paper | MLP multitarefa em PyTorch (cabeça de idade + cabeças binárias 12, 15, 18 e 21), com loss focal reponderada por α e amostragem balanceada por idade, comparado com o MLP "só idade" |
+| Reprodução do paper | MLP multitarefa em PyTorch na configuração final do paper (modelo F): tronco IND-256, cabeça de idade softmax de 102 classes, cabeças binárias 12, 15, 18 e 21 com BCE, amostragem balanceada por idade e age gap relativo. Comparado com o MLP "só idade" (modelo 0). Focal com α e tronco WS entram como ablação. Detalhes em `docs/paper/metodo.md` e ADR 0011 |
 | Contribuição a) | Cabeças extras para 13 e 16 anos |
 | Contribuição b) | Mesmo pipeline com embeddings CLIP ViT-B/16 no lugar do FaRL |
 
@@ -150,12 +150,14 @@ Registrados em `docs/adr/` (índice em `docs/adr/README.md`).
 8. `0008` — Teste externo e LOPO no FG-NET são protocolos separados. *aceita*
 9. `0009` — Filtro por champion e falhas por evento no batch_inference. *aceita*
 10. `0010` — Migrações do banco com executor próprio em shell. *aceita*
+11. `0011` — Adaptações da reprodução do paper. *aceita*
 
 ## 9. Pendências
 
 - [ ] Confirmar o enquadramento do MLP multitarefa (seção 5).
 - [x] Aceitar os ADRs 0007, 0008 e 0009 (aceitos em 2026-11-26).
 - [x] Aceitar o ADR 0010 (migrações do banco), proposto na spec 010 (aceito em 2026-12-02).
+- [x] Aceitar o ADR 0011 (adaptações da reprodução do paper), proposto na spec 004 (aceito em 2026-12-02).
 - [ ] Medir a RAM real do compose: a máquina de desenvolvimento tem 14 GB, não os 16 GB da referência. Fase A medida (~420 MiB, seção 3); falta o pico da Fase B (spec 010, T16).
 - [ ] Escolher e registrar a cópia pública do FG-NET em `data/README.md`.
 - [ ] Medir o tempo real de extração de embeddings em um lote de 500 imagens antes de rodar tudo.

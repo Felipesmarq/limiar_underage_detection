@@ -35,3 +35,7 @@ logs/
 .DS_Store
 .idea/
 .vscode/
+
+# MLflow local de desenvolvimento
+mlflow-dev.db
+*.db

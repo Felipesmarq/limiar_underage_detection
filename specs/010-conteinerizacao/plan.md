@@ -1,6 +1,6 @@
 # 010 — Conteinerização: plano
 
-Status: **rascunho** · Spec: [`spec.md`](spec.md) · ADRs: 0003, 0007, 0010
+Status: **aprovada** · Spec: [`spec.md`](spec.md) · ADRs: 0003, 0007, 0010
 
 ## 1. Arquivos
 
