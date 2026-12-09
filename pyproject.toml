@@ -9,9 +9,14 @@ description = "Detecção de menoridade por estimativa facial de idade (releitur
 requires-python = "==3.11.*"
 # Versões fixadas na data de implementação (constituição, Art. 7.1). Consultadas em 2026-12-02.
 # O PyTorch é a variante CPU (Art. 7.2). Instale-o ANTES do pacote, pelo índice CPU:
-#   uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0
+#   uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0 torchvision==0.29.2
 dependencies = [
     "torch==2.15.0",
+    "torchvision==0.29.2",
+    "open_clip_torch==4.3.0",
+    "opencv-python-headless==5.1.0.95",
+    "pillow==13.0.0",
+    "psycopg[binary]==3.3.10",
     "numpy==2.4.6",
     "pandas==3.1.2",
     "scikit-learn==1.9.1",
@@ -27,6 +32,7 @@ where = ["src"]
 
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -37,6 +43,7 @@ explicit = true
 testpaths = ["tests"]
 markers = [
     "slow: testes que treinam modelos (integração)",
+    "db: testes que sobem um Postgres descartável via Docker",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning:mlflow.*",

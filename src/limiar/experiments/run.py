@@ -14,7 +14,6 @@ import argparse
 import json
 import math
 import os
-import subprocess
 import tempfile
 import time
 from dataclasses import dataclass
@@ -30,6 +29,7 @@ from limiar.evaluation import plots
 from limiar.evaluation.metrics import age_metrics, head_metrics
 from limiar.evaluation.operating_point import age_rule_score, threshold_for_recall
 from limiar.models.multitask import predict
+from limiar.provenance import git_commit
 from limiar.serving.pyfunc import build_metadata, log_pyfunc
 from limiar.training.trainer import TORCH_NUM_THREADS, train
 
@@ -46,15 +46,6 @@ class SeedOutcome:
 def eval_heads_for(cfg: ExperimentConfig) -> tuple[int, ...]:
     """O modelo só de idade é avaliado em todas as cabeças, para comparar com F e F6."""
     return cfg.heads or ALL_HEADS
-
-
-def git_commit() -> str:
-    try:
-        return subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, check=True
-        ).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return "desconhecido"
 
 
 def evaluate_split(
