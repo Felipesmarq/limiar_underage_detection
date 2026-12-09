@@ -48,7 +48,7 @@ Toda hipótese é reportada como confirmada ou não, com os números. Nenhuma co
 
   As cabeças 13 e 16 não existem no paper e usam os valores dos vizinhos (ADR 0011). O gap vale só no treino.
 - **R7 — Amostragem balanceada por idade.** Faixas [0,4), [4,8), [8,12), [12,16), [16,20), [20,24), [24,28), [28,32), [32,36), [36,42), [42,50), [50,∞). Peso de cada amostra = 1 / (tamanho da faixa + 10), a suavização do código dos autores (ADR 0012). Sorteio com reposição, N sorteios por época (N = tamanho do treino).
-- **R8 — Otimização (ADR 0012, código dos autores).** Adam, lr = 1e-4, batch 100, 20 épocas. Ao fim, restaura os pesos da época com o menor **erro de validação**: MAE da idade (mediana da distribuição prevista) + soma das taxas de erro 0/1 das cabeças no limiar 0,5. Em empate, fica a época mais recente. A paciência é 50, que nunca dispara em 20 épocas. Seeds 42 a 46 em `torch`, `numpy` e `random` (Art. 5.4). O treino é determinístico em CPU para uma mesma seed.
+- **R8 — Otimização (ADR 0012, código dos autores; épocas pelo ADR 0013).** Adam, lr = 1e-4, batch 100, até 300 épocas, parando quando a época atual passa da melhor em mais de 50 (a paciência dos autores). Ao fim, restaura os pesos da época com o menor **erro de validação**: MAE da idade (mediana da distribuição prevista) + soma das taxas de erro 0/1 das cabeças no limiar 0,5. Em empate, fica a época mais recente. Seeds 42 a 46 em `torch`, `numpy` e `random` (Art. 5.4). O treino é determinístico em CPU para uma mesma seed.
 
 ### Baseline (modelo 0)
 

@@ -1,6 +1,6 @@
 # 0012 — Hiperparâmetros de treino tirados do código dos autores
 
-Status: aceita · Data: 2026-12-09 · Substitui em parte: ADR 0011 (linhas "Otimização" e "Faixas da Eq. 7") · Relacionado: docs/paper/metodo.md, specs/004 (R7, R8)
+Status: aceita; **substituída em parte pelo [ADR 0013](0013-epocas-pela-validacao.md)** (linha "Épocas") · Data: 2026-12-09 · Substitui em parte: ADR 0011 (linhas "Otimização" e "Faixas da Eq. 7") · Relacionado: docs/paper/metodo.md, specs/004 (R7, R8)
 
 ## Contexto
 

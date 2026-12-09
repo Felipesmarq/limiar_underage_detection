@@ -19,4 +19,5 @@ Toda decisão com alternativa razoável vira um ADR (constituição, Art. 9.3). 
 | [0009](0009-falhas-por-evento-batch-inference.md) | Filtro por champion e falhas por evento no batch_inference | aceita |
 | [0010](0010-migracoes-do-banco.md) | Migrações do banco com executor próprio em shell | aceita |
 | [0011](0011-adaptacoes-da-reproducao.md) | Adaptações da reprodução do paper | aceita (em parte substituída pela 0012) |
-| [0012](0012-hiperparametros-do-codigo-dos-autores.md) | Hiperparâmetros de treino tirados do código dos autores | aceita |
+| [0012](0012-hiperparametros-do-codigo-dos-autores.md) | Hiperparâmetros de treino tirados do código dos autores | aceita (em parte substituída pela 0013) |
+| [0013](0013-epocas-pela-validacao.md) | Número de épocas decidido pela validação | aceita |

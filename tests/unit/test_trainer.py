@@ -27,8 +27,8 @@ def test_ties_keep_latest_epoch_like_the_authors(small_data):
 
 
 def test_runs_all_epochs_and_restores_best(small_data):
-    """Paciência 50 > 20 épocas: roda todas e restaura a de menor erro de validação."""
-    r = train(CONFIGS["F"], small_data.subset("train"), small_data.subset("val"))
+    """Paciência maior que o número de épocas: roda todas e restaura a de menor erro de validação."""
+    r = train(replace(CONFIGS["F"], max_epochs=20), small_data.subset("train"), small_data.subset("val"))
     assert r.epochs_run == 20
     best = min(h["val_error"] for h in r.history)
     assert r.best_val_error == best
@@ -50,3 +50,13 @@ def test_validation_error_definition():
     age_logits[1, 20] = 0  # mediana 20 → erro 0
     minor = torch.tensor([[5.0], [5.0]])  # prevê "menor de 18" para os dois: erra o de 20 anos
     assert validation_error(age_logits, minor, ages, (18,)) == pytest.approx(1.0 + 0.5)
+
+
+def test_patience_rule_like_the_authors(small_data):
+    """Para quando a época atual passa da melhor em mais de `patience` (regra de lib/training.py)."""
+    cfg = replace(CONFIGS["F"], lr=1e-2, max_epochs=60, patience=3)  # lr alto: piora logo e para cedo
+    r = train(cfg, small_data.subset("train"), small_data.subset("val"))
+    assert r.epochs_run < 60
+    assert r.epochs_run - r.best_epoch == cfg.patience + 1
+    errs = [h["val_error"] for h in r.history]
+    assert all(e > r.best_val_error for e in errs[r.best_epoch:])

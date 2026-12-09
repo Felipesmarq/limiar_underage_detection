@@ -151,7 +151,8 @@ Registrados em `docs/adr/` (índice em `docs/adr/README.md`).
 9. `0009` — Filtro por champion e falhas por evento no batch_inference. *aceita*
 10. `0010` — Migrações do banco com executor próprio em shell. *aceita*
 11. `0011` — Adaptações da reprodução do paper. *aceita (em parte substituída pela 0012)*
-12. `0012` — Hiperparâmetros de treino tirados do código dos autores. *aceita*
+12. `0012` — Hiperparâmetros de treino tirados do código dos autores. *aceita (em parte substituída pela 0013)*
+13. `0013` — Número de épocas decidido pela validação. *aceita*
 
 ## 9. Pendências
 
