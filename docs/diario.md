@@ -248,3 +248,48 @@ Inclui o carregador dos embeddings reais do banco, que também cumpre a T11 da s
 - A tarefa `menor18` é a cabeça T = 18 isolada, sem multitarefa.
 - Segue o protocolo de decisão do paper: ponto de operação com **recall 0,99** e métrica **F2** (§5.3.2). Diverge num ponto: o limiar é escolhido na validação, enquanto o paper o escolhe no próprio teste ([ADR 0006](adr/0006-ponto-operacao-recall-99.md)).
 - O LOPO no FG-NET (protocolo B, [ADR 0008](adr/0008-papel-do-fgnet.md)) é o Leave-One-Out exigido pela disciplina. O paper usa o FG-NET só como parte do ASORES-39k.
+
+---
+
+## Spec 006 — Ingestão (MQTT → Postgres)
+
+**Resumo.** É o serviço que recebe dos totens, pelo MQTT, os embeddings e os status. Ele valida cada mensagem contra o contrato v1 e grava em `raw.*`. Mensagens fora do contrato vão para `raw.rejected_message`, com o motivo. Com isso, o caminho em tempo real só recebe dados que seguem o contrato e nenhuma imagem (Art. 2 e 3).
+
+**Como foi feito.**
+- **Especificação:** [spec](../specs/006-ingestao/spec.md), [plan](../specs/006-ingestao/plan.md) e [tasks](../specs/006-ingestao/tasks.md).
+- **Código** em [src/limiar/ingestor/](../src/limiar/ingestor/):
+  - `validation.py`: validação pura, sem MQTT nem banco;
+  - `store.py`: gravação;
+  - `service.py`: o cliente MQTT.
+- **Regras do contrato, na ordem:**
+  1. formato do tópico (que escolhe o schema);
+  2. parse sem `NaN`/`±Infinity`;
+  3. JSON Schema com `format_checker` e `rfc3339-validator`, para validar `uuid` e `date-time`;
+  4. `device_id` do tópico igual ao do payload;
+  5. tamanho e norma do embedding.
+- **O contrato é a fonte da verdade:** a primeira versão rejeitava `NaN` com o motivo `json`. O README do contrato MQTT manda usar `schema`, e um teste pegou a divergência. O código foi corrigido para seguir o contrato.
+- **Sem duplicar nada:**
+  - um evento repetido é descartado pelo `event_id`;
+  - um status retained reentregue não duplica, pela restrição de unicidade do banco;
+  - `last_status_at` usa o `received_at`, porque o `sent_at` da Last Will é o horário da conexão, não o da queda.
+- **Sem perder nada:** MQTT 5, sessão persistente e ack manual dado só depois do commit. Se o banco falhar, o processo sai sem dar ack, o compose o reinicia e o broker reentrega (*crash-only*).
+- **Imagem própria sem PyTorch,** com um `.dockerignore` em lista de permissões: o contexto de build é a raiz do repositório, que tem mais de 1 GB em `data/` e o `.venv`.
+
+**Prova de que foi feito.**
+- **Commit:** `af3ff98`.
+- **Testes:** 18 novos, todos passando.
+  - 12 de validação: os exemplos do contrato e os 6 motivos de rejeição, inclusive data inválida, UUID inválido, `NaN`, `-Infinity` e campo de imagem.
+  - 3 de gravação no Postgres descartável.
+  - 2 de ponta a ponta com um Mosquitto descartável (a mesma imagem do compose) e Postgres:
+    - um evento publicado com o ingestor parado chega quando ele volta;
+    - derrubando a conexão do banco, o ingestor sai sem dar ack e a mensagem chega na volta.
+  - 1 da fixture do contrato no banco.
+- **No compose (CA6 e CA7):**
+  - `docker compose up -d --wait ingestor` deixou o serviço `healthy`;
+  - o exemplo válido publicado com `mosquitto_pub` apareceu em `raw.embedding_event` (a linha de teste foi apagada depois);
+  - a imagem não tem `torch`, tem 211 MB e o ingestor usa ~28 MiB dos 256 MiB.
+- **Não provado:**
+  - a carga com vários totens publicando ao mesmo tempo, que depende do simulador de totens (spec 005);
+  - o limite de 1.000 mensagens na fila do Mosquitto por sessão desconectada, que está documentado mas não foi testado.
+
+**Relação com o artigo.** O paper não tem um sistema em tempo real. Esta spec é da parte de MLOps do projeto, a privacidade desde o projeto ([ADR 0002](adr/0002-edge-publica-embeddings.md)), e o ingestor garante que só embeddings, nunca imagens, chegam ao banco. Os eventos gravados aqui são o que o modelo multitarefa do paper vai classificar na inferência em lote (spec 007).
