@@ -68,3 +68,21 @@ def test_gap_table_equals_authors_formula(T):
     ages = torch.arange(0, 102)
     authors = torch.tensor([abs(math.log((a + 0.5) / T)) - 0.1659 > 0 for a in range(102)])
     assert torch.equal(gap_mask(ages, T, RELATIVE_GAP[T]), authors)
+
+
+@pytest.mark.parametrize("name", ["F", "F-sem-gap", "F-focal", "F6", "m0"])
+def test_vectorized_loss_equals_per_head_reference(name):
+    """A loss vetorizada dá o mesmo que a referência cabeça a cabeça (gap_mask + focal_loss)."""
+    torch.manual_seed(0)
+    cfg = CONFIGS[name]
+    ages = torch.randint(0, 90, (300,))
+    loss = MultiAgeLoss(cfg, train_ages=ages.numpy())
+    age_logits, minor_logits = torch.randn(300, 102), torch.randn(300, len(cfg.heads)) * 3
+    parts = loss(age_logits, minor_logits, ages)
+    ref_total = F.cross_entropy(age_logits, ages)
+    for j, T in enumerate(cfg.heads):
+        valid = gap_mask(ages, T, cfg.gap_for(T))
+        ref = focal_loss(minor_logits[valid, j], (ages[valid] < T).float(), loss.gamma, loss.weights[T]).mean()
+        torch.testing.assert_close(parts.heads[T], ref)
+        ref_total = ref_total + ref
+    torch.testing.assert_close(parts.total, ref_total)

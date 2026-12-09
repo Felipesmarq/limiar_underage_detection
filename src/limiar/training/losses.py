@@ -83,20 +83,33 @@ class MultiAgeLoss:
             if train_ages is None:
                 raise ValueError("a focal precisa das idades de treino para o α da Eq. 6")
             self.weights = {T: alpha_eq6(train_ages, T, self.gaps[T]) for T in cfg.heads}
+        # Tudo das cabeças em vetores (H,), para calcular as H losses numa operação só.
+        heads = cfg.heads
+        inf = float("inf")
+        self._T = torch.tensor(heads, dtype=torch.long)
+        self._gap_lo = torch.tensor([T + g[0] if (g := self.gaps[T]) else inf for T in heads])
+        self._gap_hi = torch.tensor([T + g[1] if (g := self.gaps[T]) else inf for T in heads])
+        self._w_pos = torch.tensor([self.weights[T].pos for T in heads])
+        self._w_neg = torch.tensor([self.weights[T].neg for T in heads])
 
     def __call__(
         self, age_logits: torch.Tensor, minor_logits: torch.Tensor, ages: torch.Tensor
     ) -> LossParts:
         age_loss = F.cross_entropy(age_logits, ages.clamp(max=MAX_AGE_CLASS).long())
-        head_losses: dict[int, torch.Tensor] = {}
-        for j, T in enumerate(self.cfg.heads):
-            valid = gap_mask(ages, T, self.gaps[T])
-            if not bool(valid.any()):
-                head_losses[T] = age_logits.new_zeros(())
-                continue
-            per_item = focal_loss(
-                minor_logits[valid, j], minor_target(ages[valid], T), self.gamma, self.weights[T]
-            )
-            head_losses[T] = per_item.mean()
-        total = age_loss + sum(head_losses.values(), age_logits.new_zeros(()))
-        return LossParts(total=total, age=age_loss, heads=head_losses)
+        if not self.cfg.heads:
+            return LossParts(total=age_loss, age=age_loss, heads={})
+        a = ages[:, None]
+        # Fora do gap: a < T + g- ou a >= T + g+ (sem gap, lo = +inf deixa todos válidos).
+        valid = ((a < self._gap_lo) | (a >= self._gap_hi)).float()
+        target = (a < self._T).float()
+        log_p, log_not_p = F.logsigmoid(minor_logits), F.logsigmoid(-minor_logits)
+        if self.gamma:
+            p = torch.exp(log_p)
+            per_item = (-self._w_pos * (1 - p) ** self.gamma * target * log_p
+                        - self._w_neg * p**self.gamma * (1 - target) * log_not_p)
+        else:  # BCE (com pesos 1 fora da ablação focal)
+            per_item = -self._w_pos * target * log_p - self._w_neg * (1 - target) * log_not_p
+        # Média sobre os itens válidos de cada cabeça; 0 quando a cabeça não tem nenhum.
+        per_head = (per_item * valid).sum(0) / valid.sum(0).clamp(min=1.0)
+        head_losses = {T: per_head[j] for j, T in enumerate(self.cfg.heads)}
+        return LossParts(total=age_loss + per_head.sum(), age=age_loss, heads=head_losses)

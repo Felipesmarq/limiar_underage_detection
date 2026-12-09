@@ -15,7 +15,9 @@ from limiar.models.multitask import MultiAgeNet, median_age
 from limiar.training.losses import MultiAgeLoss
 from limiar.training.sampling import balanced_weights, epoch_indices
 
-TORCH_NUM_THREADS = 4  # fixo: o número de threads pode mudar os últimos dígitos
+# 1 thread: com matrizes deste tamanho, 4 threads deixam cada passo ~4x mais lento (5,8 ms
+# contra 25,9 ms por batch de 100). O paralelismo vem de treinar seeds em processos separados.
+TORCH_NUM_THREADS = 1
 
 
 def seed_everything(seed: int) -> None:
