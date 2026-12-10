@@ -3,6 +3,13 @@
 *
 !ingestor/requirements.txt
 !embedded/requirements.txt
+!api/requirements.txt
+!src/limiar/config.py
+!src/limiar/api/
+!src/limiar/serving/
+!src/limiar/models/
+!src/limiar/evaluation/__init__.py
+!src/limiar/evaluation/operating_point.py
 !src/limiar/__init__.py
 !src/limiar/settings.py
 !src/limiar/ingestor/
