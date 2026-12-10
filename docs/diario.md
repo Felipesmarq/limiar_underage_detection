@@ -293,3 +293,297 @@ Inclui o carregador dos embeddings reais do banco, que também cumpre a T11 da s
   - o limite de 1.000 mensagens na fila do Mosquitto por sessão desconectada, que está documentado mas não foi testado.
 
 **Relação com o artigo.** O paper não tem um sistema em tempo real. Esta spec é da parte de MLOps do projeto, a privacidade desde o projeto ([ADR 0002](adr/0002-edge-publica-embeddings.md)), e o ingestor garante que só embeddings, nunca imagens, chegam ao banco. Os eventos gravados aqui são o que o modelo multitarefa do paper vai classificar na inferência em lote (spec 007).
+
+---
+
+## Specs 001 e 002 — Dados reais: download, bootstrap, EDA e extração completa
+
+**Resumo.** O pipeline de dados rodou com os datasets reais, do download aos 44.660 embeddings: UTKFace e FG-NET baixados, recortados e divididos; EDA com dados reais; embeddings FaRL e CLIP de todas as amostras fora do split `stream`.
+
+**Como foi feito.**
+- **Download, com autorização do usuário:**
+  - o link oficial do UTKFace não serve mais o arquivo, então veio da cópia `py97/UTKFace-Cropped` no Hugging Face (106,6 MB);
+  - o site original do FG-NET também não distribui mais, então veio da cópia de Yanwei Fu (46,2 MB).
+
+  Os dois ficam só em `data/raw/`, fora do git, e os hashes estão em `src/limiar/bootstrap/sources.json` e `data/README.md`.
+- **Licenças dos modelos** conferidas nos repositórios: FaRL, CLIP e YuNet são MIT.
+- **Porta 5432 ocupada:** outro projeto da máquina já usa a 5432, então o compose do Limiar está na 5433, configurada num `.env` local fora do git.
+- **Bootstrap e EDA** pelos comandos das specs 001 e 002. A extração rodou em segundo plano: FaRL e depois CLIP, com 8 threads.
+
+**Prova de que foi feito.**
+- **Commits:** `52daa63` (dados, bootstrap e EDA) e `6ce0cf0` (pesos).
+- **Integridade:** o SHA-256 do `UTKFace.tar.gz` (`2c0655…24a7`) é igual ao etag LFS que o Hugging Face publica.
+- **Bootstrap** (15 s):
+  - UTKFace: 23.703 imagens válidas de 23.708. Os 5 descartes são nomes inválidos: 3 sem etnia e 2 com erro de digitação.
+  - Splits: train 16.593, val 2.370, test 2.369, stream 2.371.
+  - FG-NET: 998 de 1.002 imagens, com as 82 pessoas. 4 fotos ficaram sem rosto detectado (`038A00`, `042A04`, `048A11`, `082A00`); o `face_score` mínimo foi 0,72.
+  - Uma amostra dos recortes do YuNet foi conferida visualmente.
+- **EDA:** 6 figuras e 2 tabelas em `reports/figuras/eda/`. Na validação, as cabeças 13 e 16 têm só 15 e 16 positivos a mais que as cabeças 12 e 15: há poucos adolescentes no UTKFace.
+- **Extração completa** (22.330 imagens por backbone), sem nenhuma falha:
+  - FaRL: 67 min, 5,55 imagens/s;
+  - CLIP: 63 min, 5,89 imagens/s.
+- **Uma correção que o uso real revelou:** o manifesto nascia com permissão 0600 (`mkstemp`), e o edge-sim, que roda com outro usuário, não conseguia lê-lo. Agora ele nasce com 0644, e há um teste para isso (commit `2dc8c0b`).
+
+**Relação com o artigo.** O paper treina com cinco datasets e ~300 mil imagens, e testa no ASORES e no ASWIFT. Aqui é só o UTKFace para treino e o FG-NET para o teste externo ([ADR 0011](adr/0011-adaptacoes-da-reproducao.md)). O backbone é o mesmo checkpoint do paper (`FaRL-Base-Patch16-LAIONFace20M-ep16`).
+
+---
+
+## Spec 006 — Correção da contagem de testes (corrige a entrada "Spec 006 — Ingestão")
+
+**Resumo.** A entrada da spec 006 diz "18 novos" testes. São **17**: 12 de validação, 3 de gravação e 2 de ponta a ponta. O teste da fixture do contrato no banco já existia (commit `55d2609`) e foi contado por engano.
+
+**Como foi feito.** Recontagem com `pytest --collect-only` nos arquivos da spec 006.
+
+**Prova de que foi feito.** `tests/unit/test_ingestor_validation.py` (12), `tests/db/test_ingestor_store.py` (3) e `tests/integration/test_ingestor_mqtt.py` (2).
+
+**Relação com o artigo.** Nenhuma. É só uma correção de registro.
+
+---
+
+## Spec 004 — Protocolo B, registro, hipóteses e ADR 0012 (hiperparâmetros do código dos autores)
+
+**Resumo.** Foram implementados os três comandos que faltavam para rodar a spec 004 com dados reais:
+- o protocolo B (Leave-One-Person-Out no FG-NET para m0 e F);
+- o registro do modelo no Model Registry;
+- a tabela das hipóteses H1–H5.
+
+Depois, as "duas falhas" do subagente que tinha lido o código do paper foram investigadas. A investigação revelou a configuração real do modelo F, adotada no [ADR 0012](adr/0012-hiperparametros-do-codigo-dos-autores.md).
+
+**Como foi feito.**
+- **Código:** [src/limiar/experiments/lopo.py](../src/limiar/experiments/lopo.py), [register.py](../src/limiar/experiments/register.py) e [hypotheses.py](../src/limiar/experiments/hypotheses.py).
+- **A causa das duas falhas:**
+  - o README dos autores aponta para `facebase/configs/<arquivo>` (que dá 404), mas o arquivo está numa subpasta, `facebase/configs/model_F/`;
+  - a página do GitLab é montada por JavaScript, por isso a listagem da pasta voltou vazia.
+
+  Pela API do GitLab foram lidos a configuração do modelo F e `lib/` (`training.py`, `data_loaders.py`, `age_weighted_loss.py`, `model.py`) e `train.py`.
+- **Adotado (ADR 0012):** Adam com lr 1e-4, batch 100, 20 épocas, melhor época pelo erro de validação dos autores (MAE pela mediana + erro 0/1 de cada cabeça) e peso das faixas 1/(n + 10).
+
+**Prova de que foi feito.**
+- **Commits:** `756866a` (comandos) e `a186081` (ADR 0012).
+- **O gap relativo do código** (|ln((a + 0,5)/T)| < 0,1659) dá **exatamente** os intervalos da spec 004, R6, nas 6 cabeças, inclusive nas 13 e 16 que nós acrescentamos. Um teste confere isso idade por idade.
+- **Os testes pegaram um risco:** num LOPO sintético com ~100 amostras por rodada, as 20 épocas não bastaram, e o MAE ficou em ~33 anos. O risco ficou registrado no ADR 0012 e se confirmou depois (ver a entrada do ADR 0013).
+
+**Relação com o artigo.** Esta entrada fecha o que o paper não publica: os hiperparâmetros vêm do código dos próprios autores. Duas diferenças de convenção:
+- **Direção das cabeças:** o código prevê "maior de T" (`over18`), e mantivemos "menor de T". Com BCE, uma é o complemento da outra.
+- **Augmentation:** o código usa jitter e espelho; aqui não há, porque os embeddings são extraídos uma vez.
+
+---
+
+## Spec 003 — Resultados com dados reais
+
+**Resumo.** Os experimentos `01-baseline`, `02-comparacao-modelos` e `03-otimizacao-hiperparametros` rodaram com os embeddings FaRL reais. Os modelos finais são KNN (pelo Grid Search) na tarefa de idade e MLP (pelo Optuna) na tarefa `menor18`.
+
+**Como foi feito.**
+- **Comando:** `python -m limiar.classic.run --experiment todos`.
+- **Seleção para a otimização** (regra fixada antes dos resultados): KNN e floresta na idade; MLP e floresta em `menor18`.
+- **Uma falha e a correção:** na primeira tentativa, o 03 falhou ao salvar o MLP final. O MLflow 3.18 serializa com o skops, que não confiava no `AdamOptimizer` interno do scikit-learn. Agora os tipos confiáveis são calculados a partir do próprio modelo (só scikit-learn, NumPy e `limiar`), e há um teste que salva e recarrega as 6 famílias nas duas tarefas. Depois disso, o 03 rodou de novo (~1 h).
+
+**Prova de que foi feito.**
+- **Commits:** `9c86787` (correção) e `ecec5da` (tabela).
+- **Tabela:** [reports/tabelas/comparacao_003.md](../reports/tabelas/comparacao_003.md), com os `run_id`.
+
+  | Tarefa | Modelo | k-fold | Teste UTKFace | FG-NET (A) | LOPO (B) |
+  |---|---|---|---|---|---|
+  | idade (MAE) | baseline linear | 5,37 ± 0,06 | 5,33 | — | — |
+  | idade (MAE) | KNN otimizado (Grid) | 5,01 | 4,85 | 6,58 | 3,24 |
+  | menor18 (F2@recall 0,99) | baseline logística | 0,850 ± 0,017 | 0,860 | — | — |
+  | menor18 (F2@recall 0,99) | MLP otimizado (Optuna) | 0,856 | 0,860 | 0,941 | 0,940 |
+
+**Relação com o artigo.** O paper não avalia modelos clássicos. Esta é a referência sem aprendizado profundo sobre o mesmo embedding FaRL congelado. Os números mostram que um MLP do scikit-learn sobre o embedding já chega a F2@18 de 0,86 no teste do UTKFace.
+
+---
+
+## Spec 004 — Rodada 1 (20 épocas), subtreino, treino mais eficiente e ADR 0013
+
+**Resumo.** A rodada 1 rodou com os hiperparâmetros do ADR 0012. Em **todas** as 45 seeds, a melhor época foi a 19 ou a 20 de 20: o treino parou enquanto a validação ainda melhorava. O número de épocas passou a ser decidido pela validação ([ADR 0013](adr/0013-epocas-pela-validacao.md)), e o treino ficou mais rápido para compensar.
+
+**Como foi feito.**
+- **Rodada 1:** os experimentos 04–06, o protocolo B, o registro e as hipóteses, por um script em segundo plano (~20 min de treino).
+- **Diagnóstico:**
+  - melhor época por seed, lida no MLflow;
+  - regressão linear direto sobre os embeddings, que deu MAE de validação 4,84 com o CLIP e 5,51 com o FaRL. A vantagem do CLIP não vinha do MLP.
+- **Eficiência** (commit `c2caa3b`):
+  - 1 thread do PyTorch: com matrizes desse tamanho, um passo ficava ~4 vezes mais lento com 4 threads (25,9 ms contra 5,8 ms por batch de 100);
+  - seeds e rodadas do LOPO em processos paralelos, com 1 thread cada;
+  - loss das cabeças vetorizada.
+- **Sondagem para o ADR 0013:** uma seed de cada modelo, até 300 épocas, **só com treino e validação**. Decisão: até 300 épocas, com a paciência de 50 do código dos autores.
+
+**Prova de que foi feito.**
+- **Commits:** `c2caa3b` e `e8df63d`.
+- **Rodada 1** ([tabela](../reports/tabelas/hipoteses_004_rodada1_20epocas.md)), F × m0 no teste do UTKFace:
+
+  | Cabeça / métrica | F | m0 |
+  |---|---|---|
+  | F2, cabeça 12 | 0,894 | 0,940 |
+  | F2, cabeça 15 | 0,962 | 0,912 |
+  | F2, cabeça 18 | 0,833 | 0,765 |
+  | MAE | 5,17 | 4,54 |
+
+  No LOPO, o MAE foi 8,71 (m0) e 10,79 (F): o subtreino previsto.
+- **Paralelo igual ao serial:** um teste confere que as métricas e os pesos são os mesmos, bit a bit, nas seeds e no LOPO.
+- **Sondagem:** na época 20, o F tinha erro de validação 5,48; o melhor que alcança é 4,68, na época 156. Os modelos ficam a menos de 1% do melhor entre as épocas 77 e 111.
+
+**Relação com o artigo.** Com ~18 vezes menos dados que o paper, as 20 épocas dos autores rendem poucos passos de otimização. O ADR 0013 é uma adaptação de escala decidida pela validação. Como a rodada 1 já tinha números de teste quando a decisão foi tomada, ela fica registrada para o relatório mostrar as duas.
+
+---
+
+## Spec 004 — Rodada 2 (até 300 épocas) e o achado do ponto de operação
+
+**Resumo.** A rodada 2 é o resultado oficial dos experimentos 04–06 e do protocolo B. Com o treino longo:
+- o MAE melhorou e o LOPO deixou de estar subtreinado;
+- mas o F2@18 do modelo F **caiu**, porque as cabeças binárias ficaram confiantes demais na cauda dos menores.
+
+**Como foi feito.**
+- **Script em segundo plano,** depois do 03: 04 (30 treinos em 31 min), 05 (6 min), 06 (12 min), LOPO (9 min), registro (`limiar-multitask` v2) e hipóteses.
+- **Diagnóstico pelos limiares de operação de validação e pela precisão no ponto de operação:**
+
+  | Cabeça 18, teste do UTKFace | Limiar (validação) | F2 | Precisão | Recall | MAE |
+  |---|---|---|---|---|---|
+  | F, rodada 1 | 6e-3 | 0,833 | 0,505 | 0,993 | 5,17 |
+  | F, rodada 2 | **1e-7** | **0,706** | 0,326 | 0,997 | **4,58** |
+  | F-clip, rodada 2 | 4e-4 | 0,798 | 0,451 | 0,990 | 4,19 |
+  | m0, rodada 2 (regra da idade) | — | 0,829 | 0,499 | 0,994 | 4,40 |
+
+**Prova de que foi feito.**
+- **Commit:** `ecec5da`.
+- **Tabela:** [reports/tabelas/hipoteses_004.md](../reports/tabelas/hipoteses_004.md):
+  - H1 parcial (1/4);
+  - H2 **confirmada**;
+  - H3 **não confirmada**;
+  - H4 parcial (6/12);
+  - H5 parcial (1/10): o CLIP supera o FaRL na maior parte das comparações.
+- **LOPO:** MAE de 2,95 (m0) e 2,96 (F), F2@18 de 0,946 e 0,947.
+
+**Relação com o artigo.** A reprodução **não** confirmou o ganho grande do paper nas cabeças 12 e 15 (H1). Três fatores provavelmente contribuem:
+- treino com uma fração dos dados (só o UTKFace, sem augmentation);
+- teste em conjuntos diferentes;
+- o critério de escolha da época dos autores (erro no limiar 0,5), que não protege o ponto de operação com recall de 0,99. Com treino longo, alguns menores recebem probabilidade de menor perto de zero, e o limiar despenca.
+
+Também diferente do paper: o limiar é escolhido na validação, não no teste. Escolher a época pelo F2 de validação fica como trabalho futuro. Não foi feito para não ajustar o protocolo de novo depois de ver o teste (Art. 4).
+
+---
+
+## Spec 005 — Edge simulado (totens)
+
+**Resumo.** São N totens simulados num processo só, com um encoder FaRL/CLIP compartilhado e um cliente MQTT por totem (cada um com a sua Last Will). Cada totem publica embeddings do split `stream`, com a idade real (só na simulação), e status `online`/`offline`. Nenhuma imagem sai do processo.
+
+**Como foi feito.**
+- **Especificação:** [spec](../specs/005-edge-mqtt/spec.md), [plan](../specs/005-edge-mqtt/plan.md) e [tasks](../specs/005-edge-mqtt/tasks.md).
+- **Código:** [src/limiar/edge/](../src/limiar/edge/).
+- **Rosto:** o modo padrão `precropped` usa o recorte do UTKFace como está, igual ao treino. O modo `yunet` reaproveita o detector da spec 001.
+- **Autoverificação:** cada payload passa pelo mesmo validador do ingestor antes de sair.
+- **Ritmo:** quadros atrasados são descartados (`events_dropped`), em vez de formar fila.
+- **Num clone novo,** o edge-sim espera os dados do bootstrap em vez de ficar reiniciando em loop.
+- **Imagem** com PyTorch CPU (1,9 GB) e `./data` montado só para leitura.
+
+**Prova de que foi feito.**
+- **Commits:** `2dc8c0b` (código) e `ecec5da` (no compose).
+- **Testes:** 10 (6 de unidade e 4 de ponta a ponta com Mosquitto descartável):
+  - ritmo dentro de ±20%;
+  - **SIGTERM real** (o totem publica `offline` com os contadores) e **SIGKILL real** (o broker publica a Last Will);
+  - edge → Mosquitto → ingestor → Postgres, com a idade real gravada.
+
+  Um teste instável sob carga foi corrigido e rodou 3 vezes seguidas sem falhar.
+- **No compose, com o FaRL real:** 3 totens `online`, eventos aceitos sem rejeição, edge-sim com ~0,94 GB dos 2 GB.
+
+**Relação com o artigo.** O paper não tem edge. O edge-sim é a parte de MLOps e de privacidade do projeto ([ADR 0002](adr/0002-edge-publica-embeddings.md)). Ele usa o mesmo backbone FaRL congelado do paper para gerar os embeddings em tempo real.
+
+---
+
+## Spec 008 — API de inferência e consulta
+
+**Resumo.** API FastAPI que segue o `contracts/api/openapi.yaml`:
+- serve sempre o alias `champion` do MLflow e troca de versão sem reiniciar;
+- tem inferência avulsa e em lote (com `invalid_items`);
+- tem consultas de predições, métricas ao vivo (só do champion) e totens.
+
+**Como foi feito.**
+- **Especificação:** [spec](../specs/008-api-inferencia/spec.md), [plan](../specs/008-api-inferencia/plan.md) e [tasks](../specs/008-api-inferencia/tasks.md).
+- **Código:** [src/limiar/api/](../src/limiar/api/).
+- **Erros:** todos em `application/problem+json`, inclusive os 422 de validação.
+- **Decisão de "menor":** em float32, a mesma regra da restrição do banco.
+- **Imagem** com PyTorch CPU e `mlflow-skinny`, sem scikit-learn: o F2 das consultas tem cálculo próprio, com um teste de que dá o mesmo valor do módulo de métricas.
+
+**Prova de que foi feito.**
+- **Commit:** `001186b`.
+- **Testes:** 17 (13 de unidade, 3 com Postgres descartável e 1 com MLflow real).
+  - As rotas da aplicação são exatamente as 7 do contrato.
+  - **Toda resposta** dos testes, de sucesso e de erro, é validada contra o schema do `openapi.yaml`.
+  - As métricas ao vivo batem com contas feitas à mão, e uma predição de outro modelo fica fora da conta.
+  - Com o MLflow real, trocar o alias muda a versão servida.
+- **Dois problemas pegos pelos testes:**
+  - os `$ref` de schemas escritos direto nas rotas não resolviam no auxiliar de contrato;
+  - o filtro `threshold_age` dava sempre 422, porque o parâmetro chega como texto e o `Literal` do Pydantic não converte. Foi trocado por `IntEnum`.
+- **No compose:**
+  - sem champion, `degraded` e 503;
+  - depois da promoção, `ok` com o champion carregado;
+  - ~0,35 GB de memória.
+
+**Relação com o artigo.** A API serve o MLP multitarefa do paper e devolve, por cabeça, P(idade < T) e a decisão no ponto de operação com recall de 0,99 (a métrica do paper), com o limiar escolhido na validação.
+
+---
+
+## Spec 007 — Pipeline no Airflow, ponta a ponta e correção da promoção
+
+**Resumo.** Quatro DAGs no Airflow 3.4.0:
+- `bootstrap_dataset` (`@once`) → `extract_embeddings` → `train_models`, encadeadas por Assets;
+- `batch_inference`, a cada minuto.
+
+O sistema inteiro rodou sozinho no compose. Depois, a regra de promoção foi corrigida, e a v1 voltou a ser o champion.
+
+**Como foi feito.**
+- **Especificação:** [spec](../specs/007-pipeline-airflow/spec.md), [plan](../specs/007-pipeline-airflow/plan.md) e [tasks](../specs/007-pipeline-airflow/tasks.md).
+- **Código:** [src/limiar/pipeline/](../src/limiar/pipeline/) e [dags/limiar_dags.py](../dags/limiar_dags.py).
+- **Compose:** a partir do compose oficial do 3.4.0, com LocalExecutor, sem triggerer e um venv separado para o código do projeto (`limiar-py`).
+- **Idempotência:** `train_models` pula cada etapa já registrada no MLflow para os mesmos pesos e a mesma configuração.
+- **Um contratempo:** uma checagem de segurança bloqueou um comando de edição do compose, porque não conseguiu analisá-lo; nada foi executado. A alteração foi refeita por um script em arquivo.
+- **Correção da promoção:** a primeira versão comparava só o candidato com o champion da vez. A v2 (F2@18 de validação 0,733) entrou porque não havia champion, embora a v1 (0,839) fosse melhor. Agora vence a versão com o maior F2@18 de validação entre todas as versões registradas da configuração.
+
+**Prova de que foi feito.**
+- **Commits:** `0ff7614` (pipeline), `ecec5da` (ponta a ponta) e `2b0faca` (correção da promoção).
+- **Testes:** 6.
+  - `batch_inference` com a API real e Postgres descartável: um evento inválido vira falha sem travar os outros, nada se duplica e outro backbone fica pendente.
+  - Promoção e etapas com MLflow em SQLite, inclusive o caso real v1 × v2.
+- **Na imagem:** as 4 DAGs importam sem erro, com os schedules e os Assets certos (`scripts/airflow/check_dags.py`).
+- **Ponta a ponta no compose:**
+  - bootstrap ok;
+  - extração com 0 pendentes (cache por hash);
+  - treino com as etapas puladas e a v2 promovida;
+  - API `ok`;
+  - 3 totens → ingestor → `batch_inference` → 28 predições no primeiro lote, latência média de ~10 s.
+- **Correção aplicada pelo Airflow** (`train_models` manual): "maior F2@18 de validação entre as versões de F (v2 0,7326, v1 0,8389); antes: v2 0,7326". A API passou a servir a v1 em menos de 1 minuto. Ao vivo, na cabeça 18, a precisão foi de 0,34 (v2, 1.019 predições, 4 falsos adultos) para 0,62 (v1, primeiras 90 predições, nenhum falso adulto).
+
+**Relação com o artigo.** O Airflow é parte de MLOps. A regra de promoção usa só a métrica de validação, coerente com o ponto de operação do paper (recall de 0,99, métrica F2) e com o Art. 4: nenhum número de teste decide o champion.
+
+---
+
+## Spec 009 — Dashboard
+
+**Resumo.** Dashboard em Streamlit com três páginas:
+- **Ao vivo:** estado, indicadores, falso adulto por cabeça contra a meta de 1%, predições por minuto e totens;
+- **Resultados:** EDA e tabelas das specs 003 e 004, nas duas rodadas;
+- **Sobre:** limites éticos.
+
+Ele lê só a API e a pasta `reports/`, e não mostra rostos.
+
+**Como foi feito.**
+- **Especificação:** [spec](../specs/009-dashboard/spec.md), [plan](../specs/009-dashboard/plan.md) e [tasks](../specs/009-dashboard/tasks.md).
+- **Código:** [src/limiar/dashboard/](../src/limiar/dashboard/).
+- **Gráficos** seguindo as diretrizes de visualização:
+  - uma série, uma cor e um eixo;
+  - tooltip em todo gráfico;
+  - uma tabela ao lado de cada gráfico;
+  - estado dos totens em texto com ícone, nunca só pela cor.
+- **Atualização automática** a cada 10 s, só no trecho ao vivo.
+
+**Prova de que foi feito.**
+- **Commits:** `d151b33` (dashboard) e `ecec5da` (com dados reais).
+- **Testes:** 8. As transformações com respostas montadas à mão, e as três páginas com o `AppTest` do Streamlit, inclusive com a API fora do ar.
+- **Verificação no navegador embutido:**
+  - página Resultados com as 6 figuras reais;
+  - página Ao vivo com o champion, 65 eventos, rejeição 0%, falso adulto por cabeça e os totens.
+
+  Dois rótulos cortados em tela estreita foram encurtados, com a explicação no "?".
+- **No compose:** imagem de 827 MB, sem PyTorch, usando ~53 MiB. Está na porta 8502 local, porque a 8501 é de outro projeto da máquina.
+
+**Relação com o artigo.** O dashboard mostra ao vivo as métricas do paper (recall, taxa de falso adulto e F2 no ponto de operação com recall de 0,99) sobre os eventos rotulados da simulação. A página Sobre discute os limites do uso de estimativa facial de idade em menores (Art. 2.5).

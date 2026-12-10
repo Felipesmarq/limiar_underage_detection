@@ -10,16 +10,19 @@ Projeto individual da disciplina de Aprendizado de Máquina (CESAR School, unida
 
 Cada componente segue spec → plan → tasks → código (constituição, Art. 9).
 
-- **Spec 001 (dataset e EDA):** bootstrap do UTKFace e do FG-NET (recorte YuNet, splits, manifesto, banco) e EDA com 6 figuras, testados com datasets em miniatura. Falta rodar com os arquivos reais em `data/raw/`.
-- **Spec 002 (embeddings):** extração FaRL/CLIP com cache por hash dos pesos. Pesos reais baixados e conferidos; ~6–7 imagens/s em CPU (perfil de energia `balanced`), ~1 h por backbone. Falta rodar sobre os dados reais.
-- **Spec 003 (modelagem clássica):** baseline, 6 famílias do scikit-learn, k-fold, LOPO no FG-NET, Optuna e Grid Search, com tabela comparativa a partir do MLflow. Testada com dados sintéticos; falta rodar com os embeddings reais.
+- **Spec 001 (dataset e EDA):** bootstrap rodado com os dados reais: 23.703 imagens do UTKFace (splits train/val/test/stream) e 998 do FG-NET (82 pessoas), com recorte YuNet. EDA com 6 figuras em `reports/figuras/eda/`.
+- **Spec 002 (embeddings):** FaRL e CLIP extraídos para as 22.330 imagens fora do `stream` (~1 h por backbone em CPU), com cache por hash dos pesos.
+- **Spec 003 (modelagem clássica):** experimentos 01–03 rodados com os embeddings FaRL. Finais: KNN na idade (MAE 4,85 no teste) e MLP em `menor18` (F2@recall 0,99 de 0,860). Tabela em `reports/tabelas/comparacao_003.md`.
+- **Spec 004 (reprodução do paper):** experimentos 04–06, protocolo B (LOPO no FG-NET) e hipóteses H1–H5 rodados com os hiperparâmetros do código dos autores (ADR 0012) e até 300 épocas (ADR 0013). A rodada 2 é a oficial (`reports/tabelas/hipoteses_004.md`); a rodada 1, de 20 épocas, fica registrada ao lado.
+- **Spec 005 (edge simulado):** N totens num processo, com um encoder FaRL/CLIP compartilhado, publicando embeddings e status (Last Will, offline no desligamento normal) pelo MQTT, com autoverificação contra o contrato. Rodando no compose com o FaRL real.
+- **Spec 006 (ingestão):** ingestor MQTT → Postgres no compose, validando o contrato (inclusive `NaN`, datas e UUIDs), com sessão persistente, ack só depois do commit e rejeições registradas.
+- **Spec 007 (Airflow):** as quatro DAGs no Airflow 3.4 (bootstrap → extração → treino → champion, e inferência em lote a cada minuto), com etapas que pulam o que já foi feito e promoção do champion pela validação (a versão com o maior F2@18 de validação entre todas as registradas).
+- **Spec 008 (API):** FastAPI no compose, servindo o alias `champion` do MLflow (troca de versão sem reiniciar), com inferência avulsa e em lote (`invalid_items`), consultas de predições, métricas ao vivo e totens. Toda resposta dos testes é validada contra o `openapi.yaml`.
 - **Spec 009 (dashboard):** Streamlit no compose, com as páginas Ao vivo (estado, indicadores, falso adulto por cabeça contra a meta de 1%, predições por minuto e totens, atualizando a cada 10 s), Resultados (EDA e tabelas das specs 003 e 004) e Sobre (limites éticos). Lê só a API e `reports/`.
-- **Spec 007 (Airflow):** as quatro DAGs no Airflow 3.4 (bootstrap → extração → treino → champion, e inferência em lote a cada minuto), com etapas que pulam o que já foi feito e promoção do champion pela validação.
-- **Spec 008 (API):** FastAPI no compose, servindo o alias `champion` do MLflow (troca de versão sem reiniciar), com inferência avulsa e em lote (`invalid_items`), consultas de predições, métricas ao vivo e totens. Toda resposta dos testes é validada contra o `openapi.yaml`. Fica `degraded` até a spec 007 promover um champion.
-- **Spec 005 (edge simulado):** N totens num processo, com um encoder FaRL/CLIP compartilhado, publicando embeddings e status (Last Will, offline no desligamento normal) pelo MQTT, com autoverificação contra o contrato. Testado de ponta a ponta com o ingestor; falta o teste no compose com o FaRL real.
-- **Spec 006 (ingestão):** ingestor MQTT → Postgres no compose, validando o contrato (inclusive `NaN`, datas e UUIDs), com sessão persistente, ack só depois do commit e rejeições registradas. Testado de ponta a ponta com Mosquitto e Postgres descartáveis.
-- **Spec 004 (reprodução do paper):** núcleo implementado e testado com embeddings sintéticos (tarefas T01–T10). Falta rodar com os embeddings reais, que dependem das specs 001 e 002.
-- **Spec 010 (compose):** Fase A pronta (Postgres, migrações, Mosquitto e MLflow), verificada pelo `scripts/smoke/010_fase_a.sh`. A Fase B entra junto com as specs 005–009.
+- **Spec 010 (compose):** Fase A verificada pelo `scripts/smoke/010_fase_a.sh`. A Fase B (todos os serviços) roda de ponta a ponta; falta o fechamento (teste num clone limpo, medição de memória e o teste de fumaça da Fase B).
+- **Spec 011 (relatório):** ainda não começou.
+
+O registro do que foi feito, com as provas, está no diário de bordo, [`docs/diario.md`](docs/diario.md).
 
 ## Desenvolvimento local (sem Docker)
 
@@ -72,14 +75,14 @@ Os testes marcados com `db` sobem um Postgres descartável via Docker (`.venv/bi
 | `embedded/` | `edge-sim`, o simulador de totens |
 | `ingestor/` | Ingestor MQTT → Postgres |
 | `dags/` | DAGs do Airflow |
-| `api/` | API de inferência (FastAPI) |
-| `app/` | Dashboard (Streamlit) |
+| `api/` | Imagem da API de inferência (FastAPI); o código fica em `src/limiar/api/` |
+| `dashboard/` | Imagem do dashboard (Streamlit); o código fica em `src/limiar/dashboard/` |
 | `mlruns/` | Artefatos do MLflow (volume, fora do git) |
 | `reports/` | Relatório no template SBC |
 
 ## Como rodar
 
-Tudo sobe com um comando (constituição, Art. 1; spec [`010-conteinerizacao`](specs/010-conteinerizacao/spec.md)). Hoje está pronta a **Fase A**, o esqueleto: Postgres, migrações do banco, broker MQTT e MLflow. Os outros serviços entram no compose junto com as suas specs.
+Tudo sobe com um comando (constituição, Art. 1; spec [`010-conteinerizacao`](specs/010-conteinerizacao/spec.md)). Sobem Postgres, migrações do banco, broker MQTT, MLflow, ingestor, edge-sim, API, dashboard e Airflow. Na primeira vez, as DAGs fazem sozinhas o bootstrap, a extração, o treino e a promoção do champion, desde que os datasets estejam em `data/raw/` (ver `data/README.md`).
 
 ### Requisitos
 
@@ -100,6 +103,9 @@ Não há nenhum passo antes nem depois: não é preciso copiar `.env` nem criar 
 | MLflow (UI e tracking) | <http://localhost:5000> | `http://mlflow:5000` |
 | Postgres (bancos `limiar`, `airflow`, `mlflow`) | `localhost:5432`, usuário `limiar`, senha `limiar-dev` | `postgres:5432` |
 | Broker MQTT | `localhost:1883` | `mosquitto:1883` |
+| API (docs em `/docs`) | <http://localhost:8000> | `http://api:8000` |
+| Dashboard | <http://localhost:8501> | `http://dashboard:8501` |
+| Airflow (UI) | <http://localhost:8080> | `http://airflow-apiserver:8080` |
 
 Para registrar runs de um notebook ou script no host, use `MLFLOW_TRACKING_URI=http://localhost:5000`. Os artefatos são enviados ao servidor e ficam em `mlruns/`.
 

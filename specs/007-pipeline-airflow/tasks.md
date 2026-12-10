@@ -12,4 +12,4 @@ Spec: [`spec.md`](spec.md) · Plano: [`plan.md`](plan.md)
   *Pronto quando:* o CA1 passa na imagem.
 - [x] **T05 — Imagem e compose.** `infra/airflow/` e os serviços.
   *Pronto quando:* o CA5 passa e a T13 da spec 010 está marcada.
-- [ ] **T06 — Documentação.** README e diário de bordo.
+- [x] **T06 — Documentação.** README e diário de bordo.

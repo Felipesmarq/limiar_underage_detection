@@ -8,4 +8,4 @@ Spec: [`spec.md`](spec.md) · Plano: [`plan.md`](plan.md)
   *Pronto quando:* CA2 e CA3 passam com o `AppTest`.
 - [x] **T03 — Compose.** `dashboard/Dockerfile` e o serviço.
   *Pronto quando:* o CA4 passa e a T15 da spec 010 está marcada.
-- [ ] **T04 — Documentação.** README e diário de bordo.
+- [x] **T04 — Documentação.** README e diário de bordo.

@@ -12,4 +12,4 @@ Spec: [`spec.md`](spec.md) · Plano: [`plan.md`](plan.md)
   *Pronto quando:* o CA5 passa.
 - [x] **T05 — Compose.** `embedded/Dockerfile`, `requirements.txt` e o serviço `edge-sim`.
   *Pronto quando:* o CA6 passa e a T14 da spec 010 está marcada.
-- [ ] **T06 — Documentação.** README, plan 000 e diário de bordo.
+- [x] **T06 — Documentação.** README, plan 000 e diário de bordo.
