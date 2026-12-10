@@ -44,6 +44,6 @@ Cada spec de 005 a 009 inclui, no seu `tasks.md`, uma tarefa "entrar no compose"
 - [x] **T12 — `api` no compose** (spec 008)
 - [ ] **T13 — `airflow` no compose** (spec 007), com DAGs despausadas na criação e `bootstrap_dataset` em `@once` (ADR 0007)
 - [ ] **T14 — `edge-sim` no compose** (spec 005)
-- [ ] **T15 — `dashboard` no compose** (spec 009)
+- [x] **T15 — `dashboard` no compose** (spec 009)
 - [ ] **T16 — Fechamento.** Num clone limpo com os datasets em `data/raw/`, verificar CA-B1 a CA-B3, registrar o pico de RAM e o tempo do primeiro `up` completo no plan 000 e no README.
   *Pronto quando:* CA-B1 a CA-B3 passam e a spec 010 vai para o status **concluída**.

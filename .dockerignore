@@ -7,6 +7,7 @@
 !infra/airflow/
 !embedded/requirements.txt
 !api/requirements.txt
+!dashboard/requirements.txt
 !src/limiar/config.py
 !src/limiar/api/
 !src/limiar/serving/
