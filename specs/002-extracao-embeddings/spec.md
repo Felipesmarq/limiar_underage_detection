@@ -1,6 +1,6 @@
 # 002 — Extração de embeddings (FaRL e CLIP)
 
-Status: **aprovada** · Depende de: 001 (`ml.bootstrap_sample` e imagens recortadas), constituição Art. 1, 2, 7, ADRs 0001, 0007, 0011 · Usada por: 004 (treino), 005 (edge-sim), 007 (DAG `extract_embeddings`)
+Status: **concluída** · Depende de: 001 (`ml.bootstrap_sample` e imagens recortadas), constituição Art. 1, 2, 7, ADRs 0001, 0007, 0011 · Usada por: 004 (treino), 005 (edge-sim), 007 (DAG `extract_embeddings`)
 
 ## 1. Por quê
 

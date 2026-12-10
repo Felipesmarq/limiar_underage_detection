@@ -1,6 +1,6 @@
 # 003 — Modelagem clássica: baseline, comparação, validação e otimização
 
-Status: **aprovada** · Depende de: 001 (splits e folds), 002 (embeddings), constituição Art. 4–6, ADRs 0005, 0006, 0008 · Experimentos MLflow: `01-baseline`, `02-comparacao-modelos`, `03-otimizacao-hiperparametros`
+Status: **concluída** · Depende de: 001 (splits e folds), 002 (embeddings), constituição Art. 4–6, ADRs 0005, 0006, 0008 · Experimentos MLflow: `01-baseline`, `02-comparacao-modelos`, `03-otimizacao-hiperparametros`
 
 ## 1. Por quê
 

@@ -1,6 +1,6 @@
 # 005 — Edge simulado: totens que publicam embeddings por MQTT
 
-Status: **aprovada** · Depende de: contracts/mqtt (v1), spec 001 (manifesto e split `stream`), spec 002 (`ImageEncoder`), spec 006 (validação reutilizada), spec 010 (compose), ADRs 0002 e 0009 · Consumida por: 006 (ingestor), 007, 009
+Status: **concluída** · Depende de: contracts/mqtt (v1), spec 001 (manifesto e split `stream`), spec 002 (`ImageEncoder`), spec 006 (validação reutilizada), spec 010 (compose), ADRs 0002 e 0009 · Consumida por: 006 (ingestor), 007, 009
 
 ## 1. Por quê
 

@@ -1,6 +1,6 @@
 # 009 — Dashboard (Streamlit)
 
-Status: **aprovada** · Depende de: 008 (API), relatórios das specs 001, 003 e 004 (`reports/`), constituição Art. 2 e 2.5 · Fecha a Fase B da spec 010 (T15)
+Status: **concluída** · Depende de: 008 (API), relatórios das specs 001, 003 e 004 (`reports/`), constituição Art. 2 e 2.5 · Fecha a Fase B da spec 010 (T15)
 
 ## 1. Por quê
 

@@ -1,6 +1,6 @@
 # 008 — API de inferência e consulta
 
-Status: **aprovada** · Depende de: contracts/api/openapi.yaml (v1.0.0), contracts/db, spec 004 (modelo pyfunc com metadados), ADRs 0006 e 0009, constituição Art. 2, 3 e 6.4 · Consumida por: 007 (`batch_inference`), 005 (checagem do champion), 009 (dashboard)
+Status: **concluída** · Depende de: contracts/api/openapi.yaml (v1.0.0), contracts/db, spec 004 (modelo pyfunc com metadados), ADRs 0006 e 0009, constituição Art. 2, 3 e 6.4 · Consumida por: 007 (`batch_inference`), 005 (checagem do champion), 009 (dashboard)
 
 ## 1. Por quê
 

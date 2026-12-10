@@ -1,6 +1,6 @@
 # 001 — Bootstrap do dataset e EDA
 
-Status: **aprovada** · Depende de: constituição (Art. 2, 4, 5, 7), ADRs 0005, 0007, 0008, contracts/db/01_schema.sql · Consumida por: 002 (embeddings), 003/004 (modelos), 005 (edge-sim, split `stream`)
+Status: **concluída** · Depende de: constituição (Art. 2, 4, 5, 7), ADRs 0005, 0007, 0008, contracts/db/01_schema.sql · Consumida por: 002 (embeddings), 003/004 (modelos), 005 (edge-sim, split `stream`)
 
 ## 1. Por quê
 

@@ -644,3 +644,28 @@ Ele lê só a API e a pasta `reports/`, e não mostra rostos.
   H2, H3 e H5 deram o mesmo veredicto.
 
 **Relação com o artigo.** O paper não descreve o ambiente de execução. Aqui, o que importa é a parte de MLOps: a reprodução inteira, dos dados brutos ao modelo servido, roda com um comando num clone limpo e cabe em 8 GB. O achado de reprodutibilidade vale para o relatório: comparações que dependem de diferenças de 0,01 em F2 (como H1 e H4) ficam dentro do ruído numérico entre execuções. O desvio-padrão entre seeds (0,01 a 0,03) já indicava isso, e a comparação entre máquinas confirma. Os resultados oficiais continuam sendo os da rodada 2 no ambiente de desenvolvimento (`reports/tabelas/hipoteses_004.md`); a tabela do clone fica só na pasta do clone, fora do git.
+
+---
+
+## Arrumação da documentação: README novo e status das specs
+
+**Resumo.** O README foi reescrito para ensinar só o que é o sistema, a visão geral e como rodar. O conteúdo de desenvolvimento foi para [docs/desenvolvimento.md](desenvolvimento.md). As specs 001 a 009 passaram a **concluída**. Nada no sistema mudou: nenhum código, compose ou contrato foi alterado.
+
+**Como foi feito.**
+- **README:** saíram o status por spec, os comandos de desenvolvimento, os testes de fumaça e as regras de migração. Entraram:
+  - uma explicação do sistema em linguagem simples;
+  - o diagrama e a tabela dos serviços;
+  - o passo a passo: requisitos, datasets, subir, endereços, troca de portas, tempo do primeiro `up` e como parar.
+
+  A tabela de endereços passou a dizer que as portas são as **padrão**, e o README mostra como trocá-las e como ver as portas em uso (`docker compose ps`). Nesta máquina, o `.env` local troca três delas (Postgres 5433, API 8001, dashboard 8502), porque as padrão estão ocupadas por outro projeto. Por isso os endereços do README antigo não batiam com os daqui.
+- **docs/desenvolvimento.md:** ambiente local, testes, comandos de cada etapa, mudança do banco e os três testes de fumaça da spec 010. O tempo dos testes rápidos foi corrigido de "~10 s" para o medido hoje (~5 min, 225 testes).
+- **Status:** as specs 001 a 009 foram de "aprovada" para "concluída", porque todas as tarefas estão marcadas. O plan 000 foi de "proposta" para "aprovada", e a pendência da medição de RAM foi marcada, com o resultado da T16.
+- **Estrutura:** o plan 000 citava a pasta `app/` como a do dashboard. A pasta real é `dashboard/`. A `app/`, vazia (só um `.gitkeep`), foi apagada.
+- **Branch antiga:** o worktree `.claude/worktrees/focused-fermat-f23dcd` e a branch local `claude/focused-fermat-f23dcd` foram apagados. Eram a cópia de antes da remoção da coautoria, com 10 commits marcados `Co-Authored-By: Claude`. O conteúdo já estava no `main`, e a branch nunca foi enviada ao GitHub.
+
+**Prova de que foi feito.**
+- `git worktree list` mostra só o `main`; `git branch -a` mostra só `main` e `origin/main`.
+- Antes da exclusão, `git log main..claude/focused-fermat-f23dcd` listou os 10 commits da spec 010, Fase A, e `git status` do worktree estava limpo.
+- `grep` por "Status:" nas specs 001 a 009 mostra "concluída" nas nove.
+
+**Relação com o artigo.** Nenhuma. É só documentação.

@@ -1,6 +1,6 @@
 # 007 — Pipeline no Airflow (quatro DAGs)
 
-Status: **aprovada** · Depende de: 001, 002, 003, 004 (comandos de dados e treino), 006 (eventos em `raw.*`), 008 (API), 010 (compose), ADRs 0004, 0007, 0009 e 0013, constituição Art. 1 e 6 · Fecha o caminho de ponta a ponta (spec 010, CA-B1)
+Status: **concluída** · Depende de: 001, 002, 003, 004 (comandos de dados e treino), 006 (eventos em `raw.*`), 008 (API), 010 (compose), ADRs 0004, 0007, 0009 e 0013, constituição Art. 1 e 6 · Fecha o caminho de ponta a ponta (spec 010, CA-B1)
 
 ## 1. Por quê
 

@@ -1,6 +1,6 @@
 # 006 — Ingestão: MQTT → Postgres
 
-Status: **aprovada** · Depende de: contracts/mqtt (v1), contracts/db (`raw.*`), spec 010 (compose), constituição Art. 2 e 3 · Consumida por: 007 (`batch_inference` lê `ml.v_pending_event`), 008 (`/v1/devices`, `/v1/metrics/live`), 009 (dashboard)
+Status: **concluída** · Depende de: contracts/mqtt (v1), contracts/db (`raw.*`), spec 010 (compose), constituição Art. 2 e 3 · Consumida por: 007 (`batch_inference` lê `ml.v_pending_event`), 008 (`/v1/devices`, `/v1/metrics/live`), 009 (dashboard)
 
 ## 1. Por quê
 

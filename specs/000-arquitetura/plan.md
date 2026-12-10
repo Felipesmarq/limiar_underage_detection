@@ -1,6 +1,6 @@
 # 000 — Arquitetura e stack
 
-Status: **proposta** · Depende de: `specs/constitution.md`
+Status: **aprovada** (sistema implementado e verificado num clone limpo em 2026-12-10) · Depende de: `specs/constitution.md`
 
 ## 1. Visão geral
 
@@ -104,18 +104,19 @@ Splits do UTKFace (estratificados por faixa etária): **70% treino / 10% valida�
 /
 ├── specs/                 # constitution.md + uma pasta por componente
 ├── contracts/             # mqtt/, db/, api/ — fonte da verdade
-├── docs/adr/              # decisões arquiteturais
+├── docs/                  # adr/ (decisões), paper/ (método do artigo), diario.md, desenvolvimento.md
 ├── data/                  # README.md com licenças; dados fora do git
-├── notebooks/             # EDA e análise dos experimentos (só leem dados prontos)
-├── src/limiar/            # código compartilhado: features, modelos, avaliação
-├── embedded/              # edge-sim
-├── ingestor/
+├── notebooks/             # EDA (só leem dados prontos)
+├── src/limiar/            # todo o código Python (dados, embeddings, modelos, API, dashboard, pipeline)
+├── embedded/              # imagem do edge-sim
+├── ingestor/              # imagem do ingestor
 ├── dags/                  # DAGs do Airflow
-├── api/
-├── app/                   # dashboard Streamlit
+├── api/                   # imagem da API
+├── dashboard/             # imagem do dashboard Streamlit
+├── tests/                 # testes automatizados
 ├── mlruns/                # artefatos do MLflow (volume)
-├── reports/               # relatório SBC (PDF)
-├── infra/                 # configuração e Dockerfiles de serviços de terceiros (mosquitto/, mlflow/)
+├── reports/               # tabelas e figuras dos resultados; relatório SBC (spec 011)
+├── infra/                 # configuração e Dockerfiles de serviços de terceiros (mosquitto/, mlflow/, airflow/)
 ├── scripts/               # db/migrate.sh (executor de migrações), smoke/ (testes de fumaça do compose)
 ├── docker-compose.yml
 ├── .env.example           # variáveis opcionais do compose, com os padrões
@@ -164,6 +165,6 @@ Registrados em `docs/adr/` (índice em `docs/adr/README.md`).
 - [x] Aceitar os ADRs 0007, 0008 e 0009 (aceitos em 2026-11-26).
 - [x] Aceitar o ADR 0010 (migrações do banco), proposto na spec 010 (aceito em 2026-12-02).
 - [x] Aceitar o ADR 0011 (adaptações da reprodução do paper), proposto na spec 004 (aceito em 2026-12-02).
-- [ ] Medir a RAM real do compose: a máquina de desenvolvimento tem 14 GB, não os 16 GB da referência. Fase A medida (~420 MiB, seção 3); falta o pico da Fase B (spec 010, T16).
+- [x] Medir a RAM real do compose: a máquina de desenvolvimento tem 14 GB, não os 16 GB da referência. Fase A: ~420 MiB em repouso. Sistema completo: pico de 4.355 MiB somados, 3.973 MiB na extração com o edge-sim (spec 010, T16; seção 3).
 - [x] Escolher e registrar a cópia pública do FG-NET em `data/README.md` (cópia de Yanwei Fu; hash em `sources.json`).
 - [x] Medir o tempo real de extração de embeddings. Extração completa (2026-12-09, perfil `balanced`, 8 threads): FaRL 22.330 imagens em 67 min (5,55 imagens/s); CLIP em 63 min (5,89 imagens/s). *Preliminar (2026-12-09, spec 002 T06): 1,4–2,1 imagens/s no i5-1335U em `power-saver`, ~3–4 h por backbone; repetir com o UTKFace real e o perfil de energia `performance`. Com o perfil `balanced`: 6,0–7,2 imagens/s com 8–10 threads, ~1 h por backbone.*

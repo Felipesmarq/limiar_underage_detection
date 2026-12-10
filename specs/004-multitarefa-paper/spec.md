@@ -1,6 +1,6 @@
 # 004 — Reprodução do paper e contribuições
 
-Status: **aprovada** · Depende de: 001 (amostras e splits), 002 (embeddings FaRL e CLIP), constituição Art. 4–6, ADRs 0001, 0005, 0006, 0008, 0011 · Método: [`docs/paper/metodo.md`](../../docs/paper/metodo.md)
+Status: **concluída** · Depende de: 001 (amostras e splits), 002 (embeddings FaRL e CLIP), constituição Art. 4–6, ADRs 0001, 0005, 0006, 0008, 0011 · Método: [`docs/paper/metodo.md`](../../docs/paper/metodo.md)
 
 ## 1. Por quê
 
