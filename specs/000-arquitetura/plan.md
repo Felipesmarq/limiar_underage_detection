@@ -67,6 +67,10 @@ No Windows, o Docker roda dentro do WSL2. Limite a VM em `%UserProfile%\.wslconf
 
 O MLflow 3.18 sobe, por padrão, um executor de jobs com ~8 processos (~1,9 GB). Ele foi desligado (`MLFLOW_SERVER_ENABLE_JOB_EXECUTION=false`, plan 010, seção 3). O pico com a Fase B será medido na T16 (CA-B2).
 
+**Medido — sistema completo** (spec 010, T16; clone limpo, `docker stats` a cada 15 s, 2026-12-10, notebook com 12 núcleos e 14 GB): pico somado de **4.355 MiB** em todo o primeiro `up` e de **3.973 MiB** durante a extração de embeddings com o edge-sim rodando (CA-B2, limite de 8 GB). Por serviço, os picos foram: airflow-scheduler 2.026 MiB (no treino), edge-sim 821 MiB, mlflow 435 MiB, dag-processor 369 MiB, api 347 MiB, apiserver 308 MiB, postgres 284 MiB, dashboard 206 MiB, ingestor 34 MiB, mosquitto 9 MiB. A tabela completa e os limites ajustados estão no plan 010, seção 5.
+
+Tempo do primeiro `up` completo, até o champion com predições: **6h50** nesta máquina (bootstrap 1 min, extração FaRL 2h14 e CLIP 1h48, modelos clássicos 1h18, paper 1h15, LOPO 14 min).
+
 ## 4. DAGs do Airflow
 
 | DAG | Gatilho | O que faz |

@@ -223,7 +223,8 @@ services:
       retries: 3
       start_period: 120s
       start_interval: 2s
-    mem_limit: 2g
+    # Pico medido no clone limpo (spec 010, T16): 821 MiB com o FaRL. Era 2g; 512 MiB foram para o scheduler.
+    mem_limit: 1536m
     networks: [limiar]
 
   # API de inferência e consulta (spec 008; spec 010, T12). Serve sempre o alias champion.
@@ -310,7 +311,8 @@ services:
         condition: service_completed_successfully
     mem_limit: 512m
 
-  # As tarefas rodam aqui (LocalExecutor): extração (~1,7 GB) e treino (LIMIAR_TRAIN_WORKERS processos).
+  # As tarefas rodam aqui (LocalExecutor): extração e treino (LIMIAR_TRAIN_WORKERS processos).
+  # Pico medido no clone limpo (spec 010, T16): 1,75 GiB na extração e 1,98 GiB no treino. Era 2g.
   airflow-scheduler:
     <<: *airflow-common
     command: scheduler
@@ -331,7 +333,7 @@ services:
         condition: service_completed_successfully
       mlflow:
         condition: service_healthy
-    mem_limit: 2g
+    mem_limit: 2560m
 
   airflow-dag-processor:
     <<: *airflow-common

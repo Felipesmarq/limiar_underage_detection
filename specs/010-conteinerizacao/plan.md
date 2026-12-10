@@ -108,18 +108,23 @@ Decisão no ADR 0010. Comportamento:
 
 ## 5. Orçamento de memória (`mem_limit`)
 
-| Serviço | Fase | `mem_limit` | Estimativa em uso (plan 000) |
-|---|---|---|---|
-| postgres | A | 512m | 300 MB |
-| db-migrate | A | 64m | — (encerra) |
-| mosquitto | A | 64m | 20 MB |
-| mlflow | A | 512m | 300 MB |
-| edge-sim | B | 2g | 1,0–1,5 GB |
-| ingestor | B | 256m | 100 MB |
-| airflow (todos os containers do Airflow somados) | B | 3g | 1,5–2,5 GB |
-| api | B | 768m | 300–500 MB |
-| dashboard | B | 512m | 300 MB |
-| **Soma** | | **≈ 7,6 GB** | ≤ 8 GB (Art. 1.4) |
+| Serviço | Fase | `mem_limit` | Estimativa em uso (plan 000) | Pico medido (T16) |
+|---|---|---|---|---|
+| postgres | A | 512m | 300 MB | 284 MiB |
+| db-migrate | A | 64m | — (encerra) | — |
+| mosquitto | A | 64m | 20 MB | 9 MiB |
+| mlflow | A | 512m | 300 MB | 435 MiB |
+| edge-sim | B | 1536m (era 2g) | 1,0–1,5 GB | 821 MiB |
+| ingestor | B | 256m | 100 MB | 34 MiB |
+| airflow-apiserver | B | 512m | — | 308 MiB |
+| airflow-scheduler (onde rodam as tarefas) | B | 2560m (era 2g) | — | 2.026 MiB |
+| airflow-dag-processor | B | 384m | — | 369 MiB |
+| airflow-init | B | 512m | — (encerra) | — |
+| api | B | 768m | 300–500 MB | 347 MiB |
+| dashboard | B | 512m | 300 MB | 206 MiB |
+| **Soma** | | **8.192 MiB** (7.616 MiB sem os dois que encerram) | ≤ 8 GB (Art. 1.4) | **pico somado: 4.355 MiB** |
+
+*Medição da T16 (2026-12-10):* clone limpo, `docker stats` a cada 15 s durante as 6h50 até o primeiro champion com predições (`scripts/smoke/010_clone_limpo.sh`). O pico de cada serviço aconteceu em momentos diferentes, por isso a coluna não soma o pico total. Durante a extração com o edge-sim rodando (CA-B2), o pico somado foi de 3.973 MiB. O scheduler chegou a 99% do limite antigo no treino; o limite subiu para 2560m, e o do edge-sim, com folga grande, desceu para 1536m. A soma continua em 8 GiB.
 
 Se um limite se mostrar apertado na medição, ele é ajustado aqui, sem passar a soma de 8 GB. Passar disso exige ADR.
 

@@ -1,6 +1,6 @@
 # 010 — Conteinerização (compose com um comando)
 
-Status: **aprovada** · Depende de: `specs/constitution.md` (Art. 1, 3, 7), `specs/000-arquitetura/plan.md`, ADRs 0003, 0007, 0010
+Status: **concluída** (2026-12-10) · Depende de: `specs/constitution.md` (Art. 1, 3, 7), `specs/000-arquitetura/plan.md`, ADRs 0003, 0007, 0010
 
 ## 1. Por quê
 

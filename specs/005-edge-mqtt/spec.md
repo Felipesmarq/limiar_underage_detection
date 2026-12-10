@@ -40,7 +40,7 @@ O projeto não tem hardware (Art. 1.3), então os totens de verificação são s
 - **R13 — Compose (spec 010, T14).**
   - imagem própria com PyTorch CPU;
   - monta `./data` só para leitura;
-  - `mem_limit: 2g`;
+  - `mem_limit: 1536m` (era `2g`; reduzido depois da medição da spec 010, T16, que deu pico de 821 MiB);
   - depende do `mosquitto` saudável;
   - healthcheck por arquivo de batimento, como o do ingestor.
 

@@ -605,3 +605,42 @@ Ele lê só a API e a pasta `reports/`, e não mostra rostos.
 | "Spec 007 — Pipeline no Airflow, ponta a ponta e correção da promoção", em **Prova de que foi feito** | "a precisão foi de 0,34 (v2, …) para 0,62 (v1, …)" | "a precisão passou de 0,34 (v2, …) para 0,62 (v1, …)" |
 
 **Relação com o artigo.** Nenhuma. É só uma correção de redação.
+
+---
+
+## Spec 010 — Fechamento: clone limpo, memória medida e reprodutibilidade numérica
+
+**Resumo.** A spec 010 foi concluída. Num clone novo do GitHub, só com os datasets em `data/raw/`, `docker compose up -d` levou o sistema sozinho até um champion servido pela API e predições no dashboard, em 6h50, sem nenhuma intervenção (CA-B1). O pico de memória somado foi de 4.355 MiB, e de 3.973 MiB durante a extração com o edge-sim rodando (CA-B2, limite de 8 GB). Como subproduto, o teste mostrou que os resultados dos experimentos não são idênticos bit a bit entre máquinas ou números de threads diferentes.
+
+**Como foi feito.**
+- **Dois scripts novos** (commit `50c8062`):
+  - [scripts/smoke/010_fase_b.sh](../scripts/smoke/010_fase_b.sh) lê o compose resolvido, sem `.env` e sem subir nada, e confere o CA-B3 (portas em `127.0.0.1`, tags de patch, funcionamento sem `.env`) e as regras R3, R4 e R6;
+  - [scripts/smoke/010_clone_limpo.sh](../scripts/smoke/010_clone_limpo.sh) clona o repositório numa pasta nova, copia só os datasets, constrói as imagens, roda `docker compose up -d` num projeto compose separado (portas 2xxxx), amostra a memória de todos os containers a cada 15 s e termina quando a API serve um champion e o dashboard alcança predições.
+- **Execução:** o compose de desenvolvimento foi parado (`docker compose stop`, com os dados preservados) para não misturar as medições. Os pesos dos backbones foram copiados para o clone, em vez de baixados de novo; o SHA-256 foi conferido do mesmo jeito. O clone foi tirado do commit `50c8062`.
+- **Ajuste de limites depois da medição** (plan 010, seção 5): o scheduler do Airflow chegou a 2.026 MiB, 99% do limite de 2g, durante o treino. O limite dele subiu para 2560m, e o do edge-sim, que teve pico de 821 MiB, desceu de 2g para 1536m. A soma continua em 8.192 MiB. A spec 005 e o plan 007 registram a mudança.
+- **Reprodutibilidade:** as tabelas de hipóteses do clone e do desenvolvimento foram comparadas. Depois, com o Postgres de desenvolvimento ligado, os embeddings das mesmas 300 amostras foram comparados nos dois bancos.
+
+**Prova de que foi feito.**
+- **CA-B1:** o resumo do script (`clone_limpo/resumo.md`, na pasta do clone) registra "champion servido e 2048 predições em 6h50m". Pelo container do dashboard, `/v1/metrics/live` (60 min) deu 5.401 eventos, 2.048 com predição. Nenhuma DAG falhou, e nenhum container reiniciou ou foi morto por memória.
+
+  | Tarefa | Duração |
+  |---|---|
+  | `bootstrap_dataset.bootstrap` | 33 s |
+  | `extract_embeddings.farl` | 2h14 (2,1 imagens/s, com 4 threads e o edge-sim disputando a CPU) |
+  | `extract_embeddings.clip` | 1h48 |
+  | `train_models.classicos` | 1h18 |
+  | `train_models.paper` | 1h15 |
+  | `train_models.protocolo_b` | 14 min |
+  | `train_models.registrar_promover` e `hipoteses` | 5 s |
+
+  O build das imagens levou 2 min, mas com o cache desta máquina; numa máquina sem cache, ele não foi medido.
+- **CA-B2:** pico somado de 3.973 MiB durante `extract_embeddings` com o edge-sim no ar, e de 4.355 MiB no teste inteiro (no treino). Os picos por serviço estão no plan 000, seção 3, e no plan 010, seção 5.
+- **CA-B3:** `010_fase_b.sh` passou antes e depois do ajuste de limites. As portas publicadas pelo clone em execução estavam todas em `127.0.0.1`.
+- **Depois do ajuste:** o compose de desenvolvimento voltou com os novos limites, todos os serviços ficaram saudáveis, o edge-sim usou 826 MiB de 1,5 GiB, e a inferência em lote gravou 165 predições nos primeiros 3 minutos.
+- **Reprodutibilidade:** nenhum dos 600 embeddings comparados é idêntico. A maior diferença por coordenada foi de 1,6e-7 no FaRL e de 5,0e-7 no CLIP, ou seja, arredondamento de ponto flutuante. O desenvolvimento extraiu com 8 threads, e o clone, com 4 dentro do container; a ordem das somas muda. Depois de até 300 épocas, isso vira diferenças pequenas nas métricas: F2@18 no teste de 0,711 ± 0,017 (clone) contra 0,706 ± 0,014 (desenvolvimento) para o F, e MAE de 4,578 contra 4,579. Mesmo assim, duas contagens de hipóteses mudaram:
+  - H1 passou de parcial (1/4) para não confirmada (0/4);
+  - H4 passou de parcial (6/12) para parcial (8/12).
+
+  H2, H3 e H5 deram o mesmo veredicto.
+
+**Relação com o artigo.** O paper não descreve o ambiente de execução. Aqui, o que importa é a parte de MLOps: a reprodução inteira, dos dados brutos ao modelo servido, roda com um comando num clone limpo e cabe em 8 GB. O achado de reprodutibilidade vale para o relatório: comparações que dependem de diferenças de 0,01 em F2 (como H1 e H4) ficam dentro do ruído numérico entre execuções. O desvio-padrão entre seeds (0,01 a 0,03) já indicava isso, e a comparação entre máquinas confirma. Os resultados oficiais continuam sendo os da rodada 2 no ambiente de desenvolvimento (`reports/tabelas/hipoteses_004.md`); a tabela do clone fica só na pasta do clone, fora do git.

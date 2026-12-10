@@ -19,7 +19,7 @@ Cada componente segue spec → plan → tasks → código (constituição, Art. 
 - **Spec 007 (Airflow):** as quatro DAGs no Airflow 3.4 (bootstrap → extração → treino → champion, e inferência em lote a cada minuto), com etapas que pulam o que já foi feito e promoção do champion pela validação (a versão com o maior F2@18 de validação entre todas as registradas).
 - **Spec 008 (API):** FastAPI no compose, servindo o alias `champion` do MLflow (troca de versão sem reiniciar), com inferência avulsa e em lote (`invalid_items`), consultas de predições, métricas ao vivo e totens. Toda resposta dos testes é validada contra o `openapi.yaml`.
 - **Spec 009 (dashboard):** Streamlit no compose, com as páginas Ao vivo (estado, indicadores, falso adulto por cabeça contra a meta de 1%, predições por minuto e totens, atualizando a cada 10 s), Resultados (EDA e tabelas das specs 003 e 004) e Sobre (limites éticos). Lê só a API e `reports/`.
-- **Spec 010 (compose):** Fase A verificada pelo `scripts/smoke/010_fase_a.sh`. A Fase B (todos os serviços) roda de ponta a ponta; falta o fechamento (teste num clone limpo, medição de memória e o teste de fumaça da Fase B).
+- **Spec 010 (compose):** concluída. Num clone limpo, só com os datasets em `data/raw/`, `docker compose up -d` chegou sozinho ao champion e às predições no dashboard em 6h50, com pico de 4,3 GB de RAM somados.
 - **Spec 011 (relatório):** ainda não começou.
 
 O registro do que foi feito, com as provas, está no diário de bordo, [`docs/diario.md`](docs/diario.md).
@@ -87,8 +87,10 @@ Tudo sobe com um comando (constituição, Art. 1; spec [`010-conteinerizacao`](s
 ### Requisitos
 
 - Docker Engine com o plugin Compose v2 (testado com Docker 29.9 e Compose v5.7) e `bash`. Nada mais precisa estar instalado no host.
-- CPU basta, nenhuma GPU é usada. A solução completa cabe em 8 GB de RAM. A Fase A sozinha usa uns 420 MB em repouso.
-- Portas livres em `127.0.0.1`: 5432 (Postgres), 1883 (MQTT) e 5000 (MLflow). Todas podem ser trocadas (veja abaixo).
+- CPU basta, nenhuma GPU é usada. Os limites de memória dos containers somam 8 GB. Medido num clone limpo, o pico somado foi de 4,3 GB; durante a extração, com o edge-sim rodando, ficou em 4,0 GB.
+- Uns 15 GB livres em disco para as imagens (a do Airflow tem 6 GB) e mais 1,3 GB para os pesos dos backbones, baixados sozinhos em `data/models/`.
+- Os datasets em `data/raw/`: `UTKFace.tar.gz` e `FGNET.zip` (origem e hashes em [`data/README.md`](data/README.md)).
+- Portas livres em `127.0.0.1`: 5432 (Postgres), 1883 (MQTT), 5000 (MLflow), 8000 (API), 8501 (dashboard) e 8080 (Airflow). Todas podem ser trocadas (veja abaixo).
 
 ### Subir
 
@@ -96,7 +98,7 @@ Tudo sobe com um comando (constituição, Art. 1; spec [`010-conteinerizacao`](s
 docker compose up -d
 ```
 
-Não há nenhum passo antes nem depois: não é preciso copiar `.env` nem criar banco. Na primeira vez, o compose constrói a imagem do MLflow, o que leva uns minutos. Para esperar tudo ficar saudável, use `docker compose up -d --wait`. Para ver o estado, use `docker compose ps`: o `db-migrate` aparece como `exited (0)`, porque roda uma vez e termina.
+Não há nenhum passo antes nem depois: não é preciso copiar `.env` nem criar banco. Na primeira vez, o compose constrói as imagens, o que leva alguns minutos. Para esperar tudo ficar saudável, use `docker compose up -d --wait`. Para ver o estado, use `docker compose ps`: o `db-migrate` aparece como `exited (0)`, porque roda uma vez e termina.
 
 | Serviço | Endereço no host | Dentro da rede do compose |
 |---|---|---|
@@ -110,6 +112,20 @@ Não há nenhum passo antes nem depois: não é preciso copiar `.env` nem criar 
 Para registrar runs de um notebook ou script no host, use `MLFLOW_TRACKING_URI=http://localhost:5000`. Os artefatos são enviados ao servidor e ficam em `mlruns/`.
 
 Para parar, use `docker compose down`, que mantém os dados. `docker compose down -v` **apaga** o banco e o broker.
+
+### O primeiro `up`: quanto demora
+
+Na primeira vez, o Airflow processa tudo do zero, em CPU, sem nenhum comando seu. Num notebook com 12 núcleos, foram **6h50** até o champion e as primeiras predições:
+
+| Etapa (DAG) | Tempo |
+|---|---|
+| `bootstrap_dataset`: recortes, splits e banco | 1 min |
+| `extract_embeddings`: FaRL e depois CLIP | 2h14 + 1h48 |
+| `train_models`: clássicos (01–03), paper (04–06), LOPO, registro e promoção | 1h18 + 1h15 + 14 min |
+
+Enquanto isso, a API responde 503 (sem champion), e o dashboard mostra "Champion: ⚠️ nenhum ainda". Para acompanhar, abra o Airflow em <http://localhost:8080>; o avanço da extração aparece no log da tarefa (`7680/22330 (2,1 imagens/s)`). Os próximos `up` levam 1 a 2 minutos: as DAGs pulam o que já foi feito.
+
+Não desligue nem suspenda o computador no meio. A extração retoma de onde parou, mas uma etapa de treino interrompida falha e precisa ser disparada de novo no Airflow (DAG `train_models`, botão de disparo).
 
 ### Mudar portas, senha ou usuário
 
@@ -151,3 +167,19 @@ scripts/smoke/010_fase_a.sh
 ```
 
 Verifica os critérios CA-A1 a CA-A11 da spec 010 em cerca de 1 minuto. Ele roda num projeto compose separado (`limiar-smoke`), em outras portas (15432, 11883 e 15000), com cópias temporárias de `contracts/db` e `mlruns/`, e ignora o `.env`. Por isso **não toca nos seus dados de desenvolvimento**. No fim, ele apaga tudo o que criou. Sai com código 0 se tudo passar, ou com código ≠ 0 e o nome do critério que falhou.
+
+Com todos os serviços (spec 010, Fase B):
+
+```bash
+scripts/smoke/010_fase_b.sh
+```
+
+Lê o compose resolvido, sem subir nada, e confere em poucos segundos: portas só em `127.0.0.1`, imagens com tag de patch, funcionamento sem `.env`, `mem_limit` em todo serviço (soma ≤ 8 GB), healthcheck em todo serviço de longa duração e `data/` montado só no edge-sim (para leitura) e no Airflow.
+
+O teste de ponta a ponta num clone limpo leva horas e precisa dos datasets em `data/raw/`:
+
+```bash
+scripts/smoke/010_clone_limpo.sh
+```
+
+Ele clona o repositório numa pasta nova, sobe tudo num projeto compose separado (portas 2xxxx), mede a memória a cada 15 s e termina quando o dashboard tem predições do champion. O resumo, com os tempos das DAGs e os picos de memória, fica em `<clone>/clone_limpo/resumo.md`. Antes, pare o compose de desenvolvimento (`docker compose stop`), para a medição de memória não misturar os dois.
