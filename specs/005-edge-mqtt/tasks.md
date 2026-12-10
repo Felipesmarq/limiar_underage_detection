@@ -10,6 +10,6 @@ Spec: [`spec.md`](spec.md) · Plano: [`plan.md`](plan.md)
   *Pronto quando:* CA3 e CA4 passam com o Mosquitto descartável.
 - [x] **T04 — Ponta a ponta com o ingestor.**
   *Pronto quando:* o CA5 passa.
-- [ ] **T05 — Compose.** `embedded/Dockerfile`, `requirements.txt` e o serviço `edge-sim`.
+- [x] **T05 — Compose.** `embedded/Dockerfile`, `requirements.txt` e o serviço `edge-sim`.
   *Pronto quando:* o CA6 passa e a T14 da spec 010 está marcada.
 - [ ] **T06 — Documentação.** README, plan 000 e diário de bordo.

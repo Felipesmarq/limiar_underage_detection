@@ -41,17 +41,17 @@ As tarefas T01–T10 usam **só dados sintéticos** e podem ser feitas antes da 
 - [x] **T11 — Carregamento real.** `data/embeddings.py` lendo do Postgres, com o cache `.npz` e as checagens de hash e de vazamento (plan, seção 2).
   *Pronto quando:* carrega os splits do UTKFace e do FG-NET com as contagens esperadas da 001, e aborta se um `sample_id` estiver em dois splits (teste com banco de teste).
 
-- [ ] **T12 — Experimento 04.** Rodar as 6 configurações × 5 seeds no MLflow do compose (Fase A da 010).
+- [x] **T12 — Experimento 04.** Rodar as 6 configurações × 5 seeds no MLflow do compose (Fase A da 010).
   *Pronto quando:* parte do CA4 (experimento 04) está cumprida e o tempo por seed foi medido (CA8).
 
-- [ ] **T13 — Experimentos 05 e 06.** Rodar `F6`, `F-clip` e `F6-clip`.
+- [x] **T13 — Experimentos 05 e 06.** Rodar `F6`, `F-clip` e `F6-clip`.
   *Pronto quando:* o CA4 está completo.
 
-- [ ] **T14 — Protocolo B.** `experiments/lopo.py` para `m0` e `F`.
+- [x] **T14 — Protocolo B.** `experiments/lopo.py` para `m0` e `F`.
   *Pronto quando:* o CA5 está cumprido.
 
-- [ ] **T15 — Registro.** `experiments/register.py` registra a melhor seed de `F` (ou `F6`, se H4 se confirmar) por F2@18 na validação.
+- [x] **T15 — Registro.** `experiments/register.py` registra a melhor seed de `F` (ou `F6`, se H4 se confirmar) por F2@18 na validação.
   *Pronto quando:* o modelo aparece em `limiar-multitask` com os metadados do R17, e o CA6 passa com os dados reais.
 
-- [ ] **T16 — Hipóteses.** `experiments/hypotheses.py` gera a tabela H1–H5.
+- [x] **T16 — Hipóteses.** `experiments/hypotheses.py` gera a tabela H1–H5.
   *Pronto quando:* `reports/tabelas/hipoteses_004.md` existe com números e `run_id`s (CA7).

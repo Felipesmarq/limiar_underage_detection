@@ -25,5 +25,5 @@ As tarefas T01–T07 rodam com dados sintéticos ou com o Postgres descartável.
 - [x] **T07 — Documentação.** README (como rodar) e diário de bordo.
   *Pronto quando:* os comandos do README funcionam como escritos.
 
-- [ ] **T08 — Dados reais.** Rodar 01, 02 e 03 com os embeddings FaRL reais.
+- [x] **T08 — Dados reais.** Rodar 01, 02 e 03 com os embeddings FaRL reais.
   *Pronto quando:* o CA8 está cumprido e o tempo medido está no diário.
