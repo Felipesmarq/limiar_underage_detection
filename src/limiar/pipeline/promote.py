@@ -25,9 +25,9 @@ REGISTERED_NAME = "limiar-multitask"
 @dataclass
 class Decision:
     promoted: bool
-    version: str
-    candidate_value: float
-    champion_value: float | None
+    version: str  # a versão que fica como champion
+    candidate_value: float  # F2@18 de validação do candidato desta rodada
+    champion_value: float | None  # o do champion anterior (None se não havia)
     reason: str
 
 
@@ -54,23 +54,35 @@ def promote(config: str = "F", name: str = REGISTERED_NAME, dados: str = "reais"
     except mlflow.exceptions.MlflowException:
         current = None
 
-    if current is None:
-        decision = Decision(True, version, value, None, "não havia champion")
-    elif str(current.version) == version:
-        decision = Decision(False, version, value, value, "o candidato já é o champion")
+    # O champion é a versão registrada desta configuração com o maior F2@18 de VALIDAÇÃO.
+    # Comparar só o candidato novo com o champion da vez deixaria uma versão antiga e melhor
+    # de fora (foi o que aconteceu com a v1 × v2: a v2 entrou só porque não havia champion).
+    # Versões de outra configuração (outro backbone) ficam fora: o edge-sim usa um backbone só.
+    scored = []
+    for v in client.search_model_versions(f"name = '{name}'"):
+        if v.tags.get("config", config) != config:
+            continue
+        try:
+            scored.append((_run_metric(client, v.run_id), int(v.version)))
+        except KeyError:  # versão sem a métrica de validação: não concorre
+            continue
+    best_value, best_version = max(scored)  # empate: a versão mais nova
+    best = str(best_version)
+    champ_value = _run_metric(client, current.run_id) if current is not None else None
+
+    ranking = ", ".join(f"v{ver} {val:.4f}" for val, ver in sorted(scored, key=lambda s: -s[1]))
+    if current is not None and str(current.version) == best:
+        decision = Decision(False, best, value, champ_value,
+                            f"v{best} já é a versão com o maior {SELECTION_METRIC} de validação ({ranking})")
     else:
-        champ_value = _run_metric(client, current.run_id)
-        if value > champ_value:
-            decision = Decision(True, version, value, champ_value,
-                                f"{SELECTION_METRIC} {value:.4f} > {champ_value:.4f} do champion v{current.version}")
-        else:
-            decision = Decision(False, version, value, champ_value,
-                                f"{SELECTION_METRIC} {value:.4f} <= {champ_value:.4f} do champion v{current.version}")
+        before = "não havia champion" if current is None else f"antes: v{current.version} {champ_value:.4f}"
+        decision = Decision(True, best, value, champ_value,
+                            f"maior {SELECTION_METRIC} de validação entre as versões de {config} ({ranking}); {before}")
 
     if decision.promoted:
-        client.set_registered_model_alias(name, ALIAS, version)
-        client.set_model_version_tag(name, version, "promovido_por", decision.reason)
-    log.info("%s v%s: %s (%s)", name, version, "promovido a champion" if decision.promoted else "não promovido",
+        client.set_registered_model_alias(name, ALIAS, best)
+        client.set_model_version_tag(name, best, "promovido_por", decision.reason[:500])
+    log.info("%s v%s: %s (%s)", name, best, "promovido a champion" if decision.promoted else "mantido",
              decision.reason)
     return decision
 

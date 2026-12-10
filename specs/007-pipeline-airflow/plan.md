@@ -24,7 +24,7 @@ Status: **aprovada** · Spec: [`spec.md`](spec.md)
   - `protocolo_b`: os runs `m0-lopo` e `F-lopo`.
 
   Na dúvida, a etapa roda: refazer custa tempo, e pular por engano custaria um resultado errado.
-- **Promoção só pela validação.** O F2@18 de validação do candidato e o do champion atual vêm das métricas `val.h18.f2_op` dos runs de origem. Os números de teste não entram (Art. 4).
+- **Promoção só pela validação.** Concorrem todas as versões registradas da configuração (tag `config`). Cada uma é avaliada pelo `val.h18.f2_op` do seu run de origem; em empate, vence a versão mais nova. Versões de outra configuração ficam fora, porque o edge-sim usa um backbone só. Os números de teste não entram (Art. 4).
 - **`batch_inference` com `max_active_runs=1` e `catchup=False`.** Duas execuções nunca disputam a mesma fila. Mesmo se disputassem, a restrição `uq_prediction_event_model` impediria duplicatas.
 - **Memória.** `airflow-apiserver` com 1 worker (512m), `airflow-dag-processor` (384m) e `airflow-scheduler` (2g, onde rodam as tarefas): ~2,9 GB no total. A extração (~1,7 GB) e o treino com 2 processos (~1,1 GB) cabem.
 - **Usuário.** Os containers do Airflow rodam com `LIMIAR_UID:0`. Os arquivos que o bootstrap escreve em `data/` ficam do usuário do host (spec 010, R10).

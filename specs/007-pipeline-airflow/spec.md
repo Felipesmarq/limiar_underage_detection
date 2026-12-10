@@ -32,10 +32,12 @@ O Airflow é exigência da disciplina e o maestro do projeto (plano 000, §4). E
 - **R4 — Idempotência.** Cada etapa de treino confere no MLflow se já existe resultado completo para os **mesmos pesos dos embeddings** e a **mesma configuração**. Se existe, pula. O `dag_run.conf` `{"forcar": true}` força a refação.
 - **R5 — Promoção.** O candidato é a seed com maior `val.h18.f2_op` da configuração `LIMIAR_CHAMPION_CONFIG` (padrão `F`), na rodada mais recente com dados reais. A promoção:
   - registra o candidato em `limiar-multitask`, se ainda não estiver;
-  - move o alias `champion` para ele quando **não há champion** ou quando o F2@18 de validação dele é **maior** que o do champion atual;
-  - grava o motivo nas tags da versão.
+  - move o alias `champion` para a versão com o **maior F2@18 de validação entre todas as versões registradas daquela configuração**, e não só entre o candidato novo e o champion da vez;
+  - grava o motivo, com a lista das versões e dos valores, nas tags da versão.
 
   Nenhum dado de teste entra na decisão (Art. 4).
+
+  *Correção de 2026-12-09:* a primeira versão comparava só o candidato com o champion atual. Assim, a v2 (rodada 2, F2@18 de validação 0,733) virou champion porque ainda não havia nenhum, embora a v1 (rodada 1, 0,839) fosse melhor. Com a v2, o limiar da cabeça 18 ficou em ~1e-7, e quase todas as pessoas eram classificadas como menores. Com a regra corrigida, a v1 voltou a ser o champion.
 - **R6 — `batch_inference`.** A cada minuto, com uma execução por vez:
   1. lê o backbone e o hash do champion em `GET /v1/model`. Se der 503, termina sem erro (ainda não há champion);
   2. busca até 256 eventos de `ml.v_pending_event` daquele backbone e hash (ADR 0009) e abre um `ml.inference_batch` com status `running`;

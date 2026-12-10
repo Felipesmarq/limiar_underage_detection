@@ -44,17 +44,34 @@ def fake_round(f2_values, config="F", with_model=True, max_epochs=None):
 def test_promotion_by_validation_only(tracking):
     fake_round([0.70, 0.80])
     d1 = promote("F", "lm-teste")
-    assert d1.promoted and d1.reason == "não havia champion" and d1.candidate_value == pytest.approx(0.80)
-    assert promote("F", "lm-teste").promoted is False  # mesmo candidato: não cria versão nova
-    fake_round([0.75])
+    assert d1.promoted and d1.version == "1" and "não havia champion" in d1.reason
+    assert promote("F", "lm-teste").promoted is False  # mesmo candidato: nem versão nova nem troca
+    fake_round([0.75])  # candidato pior: vira v2, mas o champion continua a v1
     d2 = promote("F", "lm-teste")
-    assert not d2.promoted and d2.champion_value == pytest.approx(0.80)
-    fake_round([0.90])
+    assert not d2.promoted and d2.version == "1" and d2.candidate_value == pytest.approx(0.75)
+    fake_round([0.90])  # candidato melhor: v3 vira champion
     d3 = promote("F", "lm-teste")
-    assert d3.promoted
+    assert d3.promoted and d3.version == "3" and d3.champion_value == pytest.approx(0.80)
     client = mlflow.MlflowClient()
-    assert str(client.get_model_version_by_alias("lm-teste", "champion").version) == d3.version
-    assert "0.9000 > 0.8000" in client.get_model_version("lm-teste", d3.version).tags["promovido_por"]
+    assert str(client.get_model_version_by_alias("lm-teste", "champion").version) == "3"
+    assert "v3 0.9000" in client.get_model_version("lm-teste", "3").tags["promovido_por"]
+
+
+def test_promotion_recovers_a_better_older_version(tracking):
+    """O caso real v1 × v2: a v2 (pior na validação) virou champion só porque não havia nenhum."""
+    from limiar.experiments.register import register
+
+    fake_round([0.84])  # rodada 1
+    assert register("F", name="lm-teste", dados="reais")[0] == "1"
+    fake_round([0.73])  # rodada 2
+    assert register("F", name="lm-teste", dados="reais")[0] == "2"
+    client = mlflow.MlflowClient()
+    client.set_registered_model_alias("lm-teste", "champion", "2")  # como a promoção antiga deixou
+    d = promote("F", "lm-teste")
+    assert d.promoted and d.version == "1" and d.champion_value == pytest.approx(0.73)
+    assert str(client.get_model_version_by_alias("lm-teste", "champion").version) == "1"
+    assert "antes: v2 0.7300" in client.get_model_version("lm-teste", "1").tags["promovido_por"]
+    assert promote("F", "lm-teste").promoted is False  # estável: rodar de novo não troca
 
 
 def test_train_steps_detect_done_work(tracking):
