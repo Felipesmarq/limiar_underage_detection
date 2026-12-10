@@ -39,3 +39,10 @@ logs/
 # MLflow local de desenvolvimento
 mlflow-dev.db
 *.db
+
+# Relatório (spec 011): só o PDF vai para o GitHub. O gerador, o texto-fonte, o estilo e as
+# figuras ficam só na máquina do autor.
+src/limiar/report/
+tests/unit/test_report.py
+reports/relatorio/*
+!reports/relatorio/relatorio.pdf

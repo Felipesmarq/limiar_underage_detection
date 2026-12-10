@@ -669,3 +669,53 @@ Ele lê só a API e a pasta `reports/`, e não mostra rostos.
 - `grep` por "Status:" nas specs 001 a 009 mostra "concluída" nas nove.
 
 **Relação com o artigo.** Nenhuma. É só documentação.
+
+---
+
+## Spec 011 — Relatório no formato SBC
+
+**Resumo.** O relatório foi escrito e gerado em PDF no estilo do template SBC: 10 páginas, com o corpo terminando na 9ª e as referências na 10ª. O texto está em `reports/relatorio/relatorio.md`, e um comando gera o PDF pelo Chrome headless. Todo número de resultado tem o `run_id` do MLflow, e o build confere isso.
+
+**Como foi feito.**
+- **Decisões do autor** (2026-12-10):
+  - a entrega é só o PDF;
+  - o texto deve ser enxuto, sem limite de páginas;
+  - autoria de Felipe Santos Marques Filho, CESAR School, fsmf@cesar.school;
+  - o MLP multitarefa conta como o MLP da lista de modelos comparados (pendência do plan 000 resolvida).
+- **Template:** o `sbc_template.docx` fornecido pelo autor foi lido para tirar as medidas: A4, margens de 3,5/2,5/3/3 cm, Times 12, títulos em 13 pt, legendas em Helvetica 10 negrito, *Abstract* e Resumo com recuo de 0,8 cm, referências [Autor Ano]. Não há LaTeX nem LibreOffice na máquina; o PDF sai do Google Chrome instalado, com as fontes Liberation, que têm as métricas da Times e da Helvetica. Nada foi instalado.
+- **Código** ([src/limiar/report/](../src/limiar/report/)):
+  - `markdown.py`: conversor próprio de um subconjunto de Markdown, com numeração de seções, tabelas, figuras e referências cruzadas;
+  - `build.py`: confere os `run_id`, monta o HTML com `sbc.css` e imprime o PDF;
+  - `tabelas.py`: gera `reports/tabelas/resultados_004.md` a partir do MLflow, só lendo, com todas as configurações, as duas rodadas, os limiares de operação, o protocolo B e as versões do Model Registry;
+  - `figures.py`: o diagrama da arquitetura e a figura das duas rodadas, lida da tabela acima.
+- **Motivação do artigo,** para a discussão ética (Art. 2.5): lida no resumo e na introdução do arXiv 2506.10689v2. Os autores citam serviços com restrição de idade e moderação, e declaram como aplicação mais crítica a triagem de material de exploração sexual infantil, em apoio a forças policiais. O que o artigo diz sobre vieses veio só de um resumo automático da parte não lida e não foi usado no texto.
+- **Conferência dos números:** cada valor do texto foi conferido contra as tabelas geradas. A conferência corrigiu cinco frases do rascunho:
+  - o F6 tinha sido comparado ao m0 onde a comparação certa era com o F;
+  - o "melhor F2 nas cabeças 12 e 15" era de dois modelos com CLIP, não de um;
+  - faltava um `run_id` do KNN;
+  - a sondagem do ADR 0013 tinha sido resumida de forma imprecisa;
+  - os picos de memória estavam arredondados para cima.
+- **Tabela do clone limpo:** a tabela de hipóteses gerada no clone limpo da T16 foi copiada para `reports/tabelas/hipoteses_004_clone_limpo.md`, para que o número citado na seção de reprodutibilidade tenha `run_id` rastreável.
+
+**Prova de que foi feito.**
+- `python -m limiar.report.build`: "31 run_id conferidos", PDF com 10 páginas.
+- `tests/unit/test_report.py`: 16 testes (conversor, erros, conferência dos `run_id`, regras do CSS e os `run_id` do próprio relatório), todos passando.
+- Conferência visual de todas as páginas do PDF. Ela levou a quatro ajustes:
+  - título sem recuo;
+  - legendas longas justificadas;
+  - notas de tabela alinhadas à esquerda;
+  - figuras reposicionadas para não abrir buracos no meio do texto.
+
+  A legenda da H1 foi conferida no código: a única comparação que conta é a cabeça 12 do FG-NET (diferença de 0,0128 contra desvio combinado de 0,0125).
+- Itens obrigatórios do R9 e a seção de cada um:
+  - ética e motivação do artigo: 1 e 6;
+  - identidade no UTKFace e falta da limpeza de rótulos: 2 e 6;
+  - positivos por cabeça e prevalência no FG-NET: Tabela 1;
+  - teto dos embeddings: 3.1 e 6;
+  - embeddings não anônimos: 6;
+  - direção dos efeitos e adaptações: 6;
+  - as duas rodadas: 3.4 e 5.3;
+  - justificativas dos ADRs: 3 e 4;
+  - reprodutibilidade: 5.4.
+
+**Relação com o artigo.** O relatório compara com Gaul et al. (2025) só a direção dos efeitos: a multitarefa manteve o erro de idade (H2), mas não reproduziu o ganho nas cabeças 12 e 15. As diferenças de condição, de dados e de protocolo ficam explícitas na seção 6.

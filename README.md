@@ -42,7 +42,7 @@ Ele faz duas coisas:
 | `api` | FastAPI: inferência e consulta de predições, métricas e totens |
 | `dashboard` | Streamlit: métricas ao vivo, resultados dos experimentos e limites éticos |
 
-Os resultados dos experimentos ficam em [`reports/tabelas/`](reports/tabelas/), e as figuras da análise exploratória em [`reports/figuras/eda/`](reports/figuras/eda/). O dashboard mostra os dois na página "Resultados".
+O relatório do projeto, no formato de artigo da SBC, está em [`reports/relatorio/relatorio.pdf`](reports/relatorio/relatorio.pdf). Os resultados dos experimentos ficam em [`reports/tabelas/`](reports/tabelas/), e as figuras da análise exploratória em [`reports/figuras/eda/`](reports/figuras/eda/). O dashboard mostra os dois na página "Resultados".
 
 ### Onde está cada coisa
 
