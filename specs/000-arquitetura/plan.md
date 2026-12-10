@@ -96,7 +96,7 @@ Splits do UTKFace (estratificados por faixa etária): **70% treino / 10% valida�
 | Contribuição a) | Cabeças extras para 13 e 16 anos |
 | Contribuição b) | Mesmo pipeline com embeddings CLIP ViT-B/16 no lugar do FaRL |
 
-> ⚠️ Validar com o professor: o MLP multitarefa em PyTorch conta como o MLP da lista ou como "modelo adicional"?
+> Enquadramento decidido pelo autor em 2026-12-10: o MLP multitarefa em PyTorch conta como o MLP da lista de modelos comparados. O MLP do scikit-learn, também rodado na spec 003, fica como referência (spec 011, R8).
 
 ## 6. Estrutura do repositório
 
@@ -161,7 +161,7 @@ Registrados em `docs/adr/` (índice em `docs/adr/README.md`).
 
 ## 9. Pendências
 
-- [ ] Confirmar o enquadramento do MLP multitarefa (seção 5).
+- [x] Confirmar o enquadramento do MLP multitarefa (seção 5). Decidido pelo autor em 2026-12-10: o MLP multitarefa conta como o MLP da lista de modelos comparados (spec 011, R8).
 - [x] Aceitar os ADRs 0007, 0008 e 0009 (aceitos em 2026-11-26).
 - [x] Aceitar o ADR 0010 (migrações do banco), proposto na spec 010 (aceito em 2026-12-02).
 - [x] Aceitar o ADR 0011 (adaptações da reprodução do paper), proposto na spec 004 (aceito em 2026-12-02).
