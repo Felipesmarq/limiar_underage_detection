@@ -3,25 +3,16 @@
 import uuid
 
 import numpy as np
-import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
 from api_contract import assert_conforms, contract_routes
+from api_fakes import FakePyfunc
 from limiar.api.app import ApiSettings, create_app
 from limiar.api.champion import ChampionModel, StaticProvider
 
 SHA = "a" * 64
 DOWN_DB = "postgresql://x:y@127.0.0.1:1/nada"  # banco inacessível: /v1/health fica degraded
-
-
-class FakePyfunc:
-    def predict(self, X):
-        X = np.asarray(X, dtype=np.float64)
-        out = {"predicted_age": 20 + 100 * X[:, 0]}
-        for T in (12, 18):
-            out[f"p_{T}"] = 1 / (1 + np.exp(-50 * X[:, 1] + (T - 15)))
-        return pd.DataFrame(out)
 
 
 def champion():

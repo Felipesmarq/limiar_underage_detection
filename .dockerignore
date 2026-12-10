@@ -2,6 +2,9 @@
 # datasets, mais de 1 GB) e .venv. Só entra o que alguma imagem copia.
 *
 !ingestor/requirements.txt
+!pyproject.toml
+!src/
+!infra/airflow/
 !embedded/requirements.txt
 !api/requirements.txt
 !src/limiar/config.py

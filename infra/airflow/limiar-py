@@ -1,0 +1,5 @@
+#!/bin/sh
+# Python do venv do projeto, com o src/ montado no PYTHONPATH (spec 007, plan §2).
+# As tarefas das DAGs chamam `limiar-py -m limiar....`; o Airflow usa o próprio Python.
+export PYTHONPATH="/opt/limiar/src${PYTHONPATH:+:$PYTHONPATH}"
+exec /opt/limiar-venv/bin/python "$@"
