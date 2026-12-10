@@ -587,3 +587,21 @@ Ele lê só a API e a pasta `reports/`, e não mostra rostos.
 - **No compose:** imagem de 827 MB, sem PyTorch, usando ~53 MiB. Está na porta 8502 local, porque a 8501 é de outro projeto da máquina.
 
 **Relação com o artigo.** O dashboard mostra ao vivo as métricas do paper (recall, taxa de falso adulto e F2 no ponto de operação com recall de 0,99) sobre os eventos rotulados da simulação. A página Sobre discute os limites do uso de estimativa facial de idade em menores (Art. 2.5).
+
+---
+
+## Correção de redação em três entradas anteriores
+
+**Resumo.** Três frases das entradas anteriores ficam reescritas aqui, em português mais formal. O sentido e os números não mudam. As entradas originais continuam como estão, porque o diário só recebe entradas novas.
+
+**Como foi feito.** Releitura das entradas novas depois de uma checagem automática de acentuação, que não achou erros. As três frases abaixo estavam corretas, mas informais ou com concordância estranha.
+
+**Prova de que foi feito.**
+
+| Entrada | Onde se lê | Leia-se |
+|---|---|---|
+| "Spec 004 — Protocolo B, registro, hipóteses e ADR 0012", em **Como foi feito** | "Pela API do GitLab foram lidos a configuração do modelo F e `lib/` (…) e `train.py`." | "Pela API do GitLab, foram lidos o arquivo de configuração do modelo F, os módulos de `lib/` (…) e o `train.py`." |
+| "Spec 004 — Rodada 1 (20 épocas), subtreino, treino mais eficiente e ADR 0013", em **Diagnóstico** | "regressão linear direto sobre os embeddings" | "regressão linear diretamente sobre os embeddings" |
+| "Spec 007 — Pipeline no Airflow, ponta a ponta e correção da promoção", em **Prova de que foi feito** | "a precisão foi de 0,34 (v2, …) para 0,62 (v1, …)" | "a precisão passou de 0,34 (v2, …) para 0,62 (v1, …)" |
+
+**Relação com o artigo.** Nenhuma. É só uma correção de redação.
