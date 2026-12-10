@@ -1,0 +1,9 @@
+# Dependências do edge-sim (spec 005). Mesmas versões do pyproject.toml.
+# O PyTorch e o torchvision vêm do índice CPU (constituição, Art. 7.2), instalados à parte no Dockerfile.
+open_clip_torch==4.3.0
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+numpy==2.4.6
+paho-mqtt==2.2.0
+jsonschema==4.26.0
+rfc3339-validator==0.1.4

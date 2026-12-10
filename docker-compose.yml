@@ -155,6 +155,40 @@ services:
     mem_limit: 256m
     networks: [limiar]
 
+  # Edge simulado (spec 005; spec 010, T14): o único serviço que vê imagens (ADR 0002).
+  # Lê o split stream do volume de dados (só leitura) e publica só embeddings por MQTT.
+  edge-sim:
+    build:
+      context: .
+      dockerfile: embedded/Dockerfile
+    image: limiar/edge-sim:0.1.0
+    restart: unless-stopped
+    environment:
+      LIMIAR_MQTT_HOST: mosquitto
+      LIMIAR_MQTT_PORT: "1883"
+      LIMIAR_DATA_DIR: /data
+      LIMIAR_CONTRACTS_DIR: /contracts/mqtt
+      LIMIAR_EDGE_TOTEMS: ${LIMIAR_EDGE_TOTEMS:-3}
+      LIMIAR_EDGE_FPS: ${LIMIAR_EDGE_FPS:-0.5}
+      LIMIAR_EDGE_BACKBONE: ${LIMIAR_EDGE_BACKBONE:-farl-vit-b16}
+      LIMIAR_EDGE_THREADS: "2"
+    volumes:
+      - ./data:/data:ro
+      - ./contracts/mqtt:/contracts/mqtt:ro
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+    healthcheck:
+      # Batimento a cada 10 s enquanto todos os totens estão conectados.
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/edge.alive') < 60 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
+    mem_limit: 2g
+    networks: [limiar]
+
 networks:
   limiar:
     driver: bridge

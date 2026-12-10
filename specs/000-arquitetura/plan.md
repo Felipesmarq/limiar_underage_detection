@@ -28,7 +28,7 @@ O sistema reproduz o paper em escala reduzida e o coloca num pipeline completo d
 |---|---|---|---|
 | `postgres` | Banco da aplicação + metadados do Airflow e do MLflow (bancos separados na mesma instância) | PostgreSQL 16 | Uma instância só para economizar RAM. Suporta arrays (`REAL[]`) para embeddings |
 | `mosquitto` | Broker MQTT | Eclipse Mosquitto 2.x | Leve (~10 MB de RAM), padrão de mercado |
-| `edge-sim` | Simula N totens de verificação: lê imagens do split `stream`, detecta e recorta o rosto, extrai o embedding e publica | Python 3.11, PyTorch CPU, OpenCV (YuNet), paho-mqtt 2.x | O único componente que vê imagens. Cumpre o Artigo 2 |
+| `edge-sim` | Simula N totens de verificação: lê imagens do split `stream`, usa o recorte do UTKFace como no treino (ou detecta e recorta com YuNet, no modo `yunet`; spec 005), extrai o embedding e publica | Python 3.11, PyTorch CPU, OpenCV (YuNet), paho-mqtt 2.x | O único componente que vê imagens. Cumpre o Artigo 2 |
 | `ingestor` | Assina os tópicos, valida o payload contra o JSON Schema e grava em `raw.*` | Python 3.11, paho-mqtt, jsonschema, psycopg 3 | Separa transporte de persistência. Rejeita mensagem fora do contrato |
 | `airflow` | Orquestra as DAGs (seção 4) | Apache Airflow 3.x, `LocalExecutor`, imagem própria com as dependências de ML | Exigência da disciplina. `LocalExecutor` dispensa Redis/Celery |
 | `mlflow` | Tracking, artefatos e Model Registry | MLflow 3.x, backend no Postgres, artefatos no volume `mlruns/` | Exigência da disciplina. Alias `champion` define o modelo servido |

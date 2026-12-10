@@ -28,6 +28,8 @@ def write_manifest(samples: list[Sample], path: Path) -> Path:
             w.writeheader()
             for s in sorted(samples, key=lambda s: s.sample_id):
                 w.writerow({k: ("" if v is None else v) for k, v in s.row().items()})
+        # mkstemp cria com 0600; o edge-sim lê o manifesto com outro usuário (volume só leitura).
+        os.chmod(tmp, 0o644)
         os.replace(tmp, path)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)

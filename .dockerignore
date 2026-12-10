@@ -2,7 +2,14 @@
 # datasets, mais de 1 GB) e .venv. Só entra o que alguma imagem copia.
 *
 !ingestor/requirements.txt
+!embedded/requirements.txt
 !src/limiar/__init__.py
 !src/limiar/settings.py
 !src/limiar/ingestor/
+!src/limiar/edge/
+!src/limiar/embeddings/
+!src/limiar/bootstrap/__init__.py
+!src/limiar/bootstrap/faces.py
+!src/limiar/bootstrap/sources.py
+!src/limiar/bootstrap/sources.json
 **/__pycache__

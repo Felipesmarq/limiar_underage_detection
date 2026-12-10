@@ -47,3 +47,12 @@ def test_wrong_hash_fails_with_file_name(data_root):
 def test_cli_exit_code_when_source_missing(tmp_path, caplog):
     assert main(["--data-dir", str(tmp_path), "--no-db"]) == 2
     assert "UTKFace" in caplog.text
+
+
+def test_manifest_is_world_readable(data_root):
+    """O edge-sim (spec 005) lê o manifesto com outro usuário: o arquivo não pode nascer 0600."""
+    import stat
+
+    bootstrap(data_root, use_db=False, detector=FakeDetector(), sources=TEST_SOURCES)
+    mode = (data_root / "processed" / "manifest.csv").stat().st_mode
+    assert mode & stat.S_IROTH
